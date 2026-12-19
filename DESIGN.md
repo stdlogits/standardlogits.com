@@ -23,7 +23,7 @@ What the site draws for itself, in Ledger:
   a half seconds in. A sampled word too wide for one line is passed over, so the run never jumps the
   page. Pointing at or choosing a row stops it; reduced motion skips it.
 - **The work** (`src/Work.svelte`). Each product shown by what it shows: Neuron Lens by one unit, L8
-  n344 in Qwen3-8B, tinted at layer 8's place on the depth ramp, as on neuron-lens.com's card; Drowse
+  mlp344 in Qwen3-8B, tinted at layer 8's place on the depth ramp, as on neuron-lens.com's card; Drowse
   by what it does. Each carries its own mark, as its favicon draws it: Neuron Lens's lens and
   Drowse's closed eye, each in the paper's colour on the ramp tile.
 - **The people** (`src/People.svelte`). A handle linked to its X account, a role, a site. Profile

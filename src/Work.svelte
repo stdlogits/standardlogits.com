@@ -2,7 +2,7 @@
   import { Context, Token } from "@stdlogits/ledger";
   import Part from "./Part.svelte";
 
-  // What we make, each shown by what it shows. Neuron Lens by one unit as its explorer has it: L8 n344
+  // What we make, each shown by what it shows. Neuron Lens by one unit as its explorer has it: L8 mlp344
   // in Qwen3-8B, a firing and what it writes, tinted at layer 8's place on the depth ramp (of 36), as
   // on neuron-lens.com's card. Drowse by what it does.
   const OWL = "color-mix(in oklch, var(--deep) 77%, var(--late))";
@@ -14,12 +14,12 @@
   <div class="units">
     <article class="unit" style:--tint={OWL}>
       <h3><span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="fill" d="M16 6A11.333 11.333 0 0 1 16 26A11.333 11.333 0 0 1 16 6Z" /></svg></span>Neuron Lens</h3>
-      <p class="meta">L8 n344 in Qwen3-8B fires on</p>
+      <p class="meta">L8 mlp344 in Qwen3-8B fires on</p>
       <Context context={["hear the sound of the ⟦owl⟧s"]} />
       <p class="meta">and pushes the model to say</p>
       <p class="toks">{#each OWL_WRITES as token, i (token)}<Token {token} flags={i === 0 ? 1 : 0} {i} />{/each}</p>
-      <p class="figures"><span><b>1,179,648</b> neurons</span><span><b>1,920</b> heads</span></p>
-      <a class="prose-link" href="https://neuron-lens.com/qwen3-8b/L8/n344" rel="external noreferrer">Open neuron-lens.com</a>
+      <p class="figures"><span><b>1,179,648</b> MLP neurons</span><span><b>1,920</b> heads</span></p>
+      <a class="prose-link" href="https://neuron-lens.com/qwen3-8b/L8/mlp344" rel="external noreferrer">Open neuron-lens.com</a>
     </article>
     <article class="unit">
       <h3><span class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="line" d="M15 27c4.5 8 10.5 12 17 12s12.5-4 17-12M21.5 34.5l-3 4.5M32 39v5.5M42.5 34.5l3 4.5" /></svg></span>Drowse</h3>
