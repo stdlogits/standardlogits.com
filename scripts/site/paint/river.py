@@ -1,7 +1,7 @@
 """River — the social card's painting: the logit curve as a river at dusk, seen from above.
 
 The ground is the mark's tile at card size and the river is its figure
-(Ledger's DESIGN.md, "The marks and the cards"): the curve logit(p), p from 1%
+(Logprob's DESIGN.md, "The marks and the cards"): the curve logit(p), p from 1%
 to 99%, as the mark draws it, running on off the card at both ends, pale with
 the last of the sky. What Qwen3-8B-Base expected after "Standard" floats down
 it as lanterns in rank order: the river's length, over the mark's span, is the
@@ -14,8 +14,8 @@ likeliest, and the ones passed on the way down to ·Log, which is marked.
 
 It also writes <out>.json: where each lantern floats, for the type that
 scripts/site/card.html sets beside two of them (scripts/site/render.mjs runs
-both). Needs numpy, scipy and Pillow, and Ledger's paint (node_modules, or
-LEDGER_PAINT).
+both). Needs numpy, scipy and Pillow, and Logprob's paint (node_modules, or
+LOGPROB_PAINT).
 
 Written by Claude, 2026-11-16.
 """
@@ -27,7 +27,7 @@ import time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.environ.get("LEDGER_PAINT") or os.path.join(HERE, "../../../node_modules/@stdlogits/ledger/src/paint"))
+sys.path.insert(0, os.environ.get("LOGPROB_PAINT") or os.path.join(HERE, "../../../node_modules/@stdlogits/logprob/src/paint"))
 from brush import F, Canvas, arc, mix, offset, rect, resample, spline, _normals, FILBERT, FLAT, LINER, SOFT  # noqa: E402
 from dusk import W, H, PAPER, LIGHT, RAMP, GLOW, ramp, vignette  # noqa: E402
 

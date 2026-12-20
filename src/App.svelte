@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { ThemeButton, tips } from "@stdlogits/ledger";
+  import { ThemeButton, tips } from "@stdlogits/logprob";
   import Hero from "./Hero.svelte";
   import Work from "./Work.svelte";
   import People from "./People.svelte";

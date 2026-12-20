@@ -3,7 +3,7 @@
        Drowse's closed eye are. The curve is logit(p) for p from 1% to 99%: p runs across, 0 to 1 over 14
        to 50, and the logit up, -ln 99 to ln 99 over the same span. It is stroked 4.5 with round caps,
        as Drowse's eye is. The ramp's stops
-       are its oklch mix from deep to late, as Ledger draws it, in each theme. -->
+       are its oklch mix from deep to late, as Logprob draws it, in each theme. -->
   <style>
     .s0 { stop-color: #6a4fe0 } .s1 { stop-color: #4c63dc } .s2 { stop-color: #2a73d0 } .s3 { stop-color: #007fbf } .s4 { stop-color: #0b87ad }
     .curve { stroke: #ffffff }

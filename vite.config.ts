@@ -3,11 +3,11 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
-/** Ledger's pre-paint theme script, served from the site's own origin at /theme-preflight.js (the CSP
+/** Logprob's pre-paint theme script, served from the site's own origin at /theme-preflight.js (the CSP
  * allows no inline script) and written into the build as it is. index.html names the theme's key. */
 function themePreflight(): Plugin {
   const PATH = "theme-preflight.js";
-  const source = () => readFileSync(createRequire(import.meta.url).resolve(`@stdlogits/ledger/${PATH}`));
+  const source = () => readFileSync(createRequire(import.meta.url).resolve(`@stdlogits/logprob/${PATH}`));
   return {
     name: "theme-preflight",
     configureServer(server) {
@@ -27,11 +27,11 @@ function themePreflight(): Plugin {
 // which main.ts then hydrates.
 export default defineConfig({
   plugins: [svelte(), themePreflight()],
-  // Ledger ships .svelte.ts modules, which vite-plugin-svelte's dependency pre-bundling (7.0 to 7.3)
+  // Logprob ships .svelte.ts modules, which vite-plugin-svelte's dependency pre-bundling (7.0 to 7.3)
   // hands to Svelte with their types still in. The dev server serves it as source instead, and the
   // server build compiles it rather than leaving it to Node.
-  optimizeDeps: { exclude: ["@stdlogits/ledger"] },
-  ssr: { noExternal: ["@stdlogits/ledger"] },
+  optimizeDeps: { exclude: ["@stdlogits/logprob"] },
+  ssr: { noExternal: ["@stdlogits/logprob"] },
   // The footer's year, fixed at build time so the prerendered page and the hydrated one agree.
   define: { __YEAR__: JSON.stringify(new Date().getFullYear()) },
   build: { target: "es2022", assetsInlineLimit: 0 },

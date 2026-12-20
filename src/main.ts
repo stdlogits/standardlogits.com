@@ -1,5 +1,5 @@
 import { hydrate, mount } from "svelte";
-import "@stdlogits/ledger/ledger.css";
+import "@stdlogits/logprob/logprob.css";
 import App from "./App.svelte";
 
 // The build prerenders the page into #app (scripts/site/prerender.mjs), so the browser hydrates it;

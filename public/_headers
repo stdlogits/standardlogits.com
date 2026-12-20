@@ -4,7 +4,7 @@
 # Rules apply in order; a header set by two rules is joined with a comma, so a later rule replaces one
 # with "! Name" before setting it again.
 #
-# CSP: scripts only from this origin (Ledger's theme-preflight.js is served as a file for that reason:
+# CSP: scripts only from this origin (Logprob's theme-preflight.js is served as a file for that reason:
 # no inline scripts; the JSON-LD block is data, not script), inline styles because Svelte sets style
 # attributes, and Cloudflare Web Analytics' beacon should it be turned on. The dev server sends none of
 # this, so a CSP mistake only shows on the deployed site.

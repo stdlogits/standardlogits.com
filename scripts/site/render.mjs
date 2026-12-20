@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Draws the site's images into public/: the social card (card.webp) and the icons made from the mark
 // (public/favicon.svg): favicon.ico, apple-touch-icon.png and icon-512.png (the organisation's logo in the
-// JSON-LD). The card is a painting with the name set over it (Ledger's DESIGN.md, "The marks and the cards"):
+// JSON-LD). The card is a painting with the name set over it (Logprob's DESIGN.md, "The marks and the cards"):
 // scripts/site/paint/river.py paints it from src/lib/standard.json, and scripts/site/card.html sets the type.
 // Rerun it when the mark, the card or standard.json changes. Painting needs Python with numpy, scipy and Pillow
 // (PYTHON, or python3).

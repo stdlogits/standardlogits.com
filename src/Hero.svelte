@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { MorphText, Token, glide, reducedMotion } from "@stdlogits/ledger";
+  import { MorphText, Token, glide, reducedMotion } from "@stdlogits/logprob";
   import standard from "./lib/standard.json";
   import { count, oneIn, percent } from "./lib/odds";
 

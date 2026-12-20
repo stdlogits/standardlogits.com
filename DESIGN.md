@@ -1,19 +1,19 @@
 # Design
 
-The site is drawn in Ledger, the design language of Standard Logits, which lives in
-[`stdlogits/ledger`](https://github.com/stdlogits/ledger) as the package `@stdlogits/ledger` (pinned in
-`package.json`). Its [`DESIGN.md`](https://github.com/stdlogits/ledger/blob/main/DESIGN.md) is the
+The site is drawn in Logprob, the design language of Standard Logits, which lives in
+[`stdlogits/logprob`](https://github.com/stdlogits/logprob) as the package `@stdlogits/logprob` (pinned in
+`package.json`). Its [`DESIGN.md`](https://github.com/stdlogits/logprob/blob/main/DESIGN.md) is the
 design: principles, tokens, type, motion and pieces. The copy at the pinned version is
-`node_modules/@stdlogits/ledger/DESIGN.md`. A change to Ledger lands there first and reaches this site
+`node_modules/@stdlogits/logprob/DESIGN.md`. A change to Logprob lands there first and reaches this site
 as a pin bump.
 
-What the site draws for itself, in Ledger:
+What the site draws for itself, in Logprob:
 
 - **The hero** (`src/Hero.svelte`). The title is the name with its slot: the token the list below is
   about, marked as a unit's firing is (the tint at 22%, grown by its own shadow), ·Log with "its"
   after it to begin with. The lead under it finishes its sentence ("studies what happens inside
   language models."), whichever token the slot holds. The list is Qwen3-8B-Base's likeliest next tokens after "Standard", then
-  ·Log far down: Ledger's tokens, flat bars in the tint as wide as each probability against the
+  ·Log far down: Logprob's tokens, flat bars in the tint as wide as each probability against the
   likeliest, and the number in `meta`. Pointing at a row puts its token in the slot (letters morph,
   `MorphText`); choosing one keeps it there, with the wash thumb gliding to its row. The slot's tip
   says what the model gave it and names the model. No sentence explains it. The intro shows it instead:
@@ -32,14 +32,14 @@ What the site draws for itself, in Ledger:
   holds the name's first letter. Claude is listed as a contributor.
 - **The mark** (`public/favicon.svg`): the logit curve cut from the depth ramp, logit(p) for p from
   1% to 99% stroked in the paper's colour on the ramp tile, a sibling of Neuron Lens's lens and
-  Drowse's eye. Ledger's DESIGN.md describes it, with the tile every mark shares, under "The marks and
+  Drowse's eye. Logprob's DESIGN.md describes it, with the tile every mark shares, under "The marks and
   the cards".
 - **The card** (`public/card.webp`, by `scripts/site/render.mjs`): a painting with the name set over it, as
-  Ledger draws a card, saved as WebP at quality 92 (a painting weighs a tenth of its PNG that way). `scripts/site/paint/river.py` paints the logit curve, the mark's figure, as a river at
+  Logprob draws a card, saved as WebP at quality 92 (a painting weighs a tenth of its PNG that way). `scripts/site/paint/river.py` paints the logit curve, the mark's figure, as a river at
   dusk seen from above, with what the model expected after "Standard" floating down it as lanterns in rank
   order (the river's length the whole vocabulary on a log scale, each lantern as bright as its token was
   likely); `scripts/site/card.html` sets the name with ·Log marked and reads out the likeliest token and
   ·Log at their lanterns. No mark tile, no sentences.
 - **The header and footer** (`src/App.svelte`): the name, Work, People and the theme button above;
-  GitHub, Hugging Face and the two products as text links below. Ledger has no brand icons, so links
+  GitHub, Hugging Face and the two products as text links below. Logprob has no brand icons, so links
   to other services stay words.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Context, Token } from "@stdlogits/ledger";
+  import { Context, Token } from "@stdlogits/logprob";
   import Part from "./Part.svelte";
 
   // What we make, each shown by what it shows. Neuron Lens by one unit as its explorer has it: L8 mlp344

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <title>Standard Logits social card</title>
-<!-- The social card, 1200 × 630 (drawn at 2×), as Ledger draws one (its DESIGN.md, "The marks and the cards"): a
+<!-- The social card, 1200 × 630 (drawn at 2×), as Logprob draws one (its DESIGN.md, "The marks and the cards"): a
      painting with the name set over it. scripts/site/render.mjs paints it (scripts/site/paint/river.py: the logit
      curve as a river at dusk, what Qwen3-8B-Base expected after "Standard" floating down it as lanterns) and
-     calls draw() with the painting and where its lanterns float. The type is Ledger's card.css: the name with
+     calls draw() with the painting and where its lanterns float. The type is Logprob's card.css: the name with
      ·Log marked, and the likeliest token and ·Log read out at their lanterns. No sentences. -->
-<link rel="stylesheet" href="../../node_modules/@stdlogits/ledger/src/styles/card.css" />
+<link rel="stylesheet" href="../../node_modules/@stdlogits/logprob/src/styles/card.css" />
 <style>
   body { --tint: color-mix(in oklch, var(--deep) 70%, var(--late)); }
   .card { justify-content: flex-start; }

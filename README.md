@@ -18,7 +18,7 @@ npm run preview      # the built site, http://localhost:5191
 ```
 
 A static site: Vite, Svelte 5 and TypeScript, prerendered to HTML at build time and hydrated in the
-browser, with no server code. It is drawn in Ledger ([`stdlogits/ledger`](https://github.com/stdlogits/ledger)).
+browser, with no server code. It is drawn in Logprob ([`stdlogits/logprob`](https://github.com/stdlogits/logprob)).
 
 ## The numbers
 
@@ -39,7 +39,7 @@ Email Worker (`mail/worker.js`), which `npm run deploy:mail` deploys with the sa
 
 ## Credits
 
-By a9lim, treetown and Claude. The design is Ledger, whose Wix Madefor faces are under the SIL Open
+By a9lim, treetown and Claude. The design is Logprob, whose Wix Madefor faces are under the SIL Open
 Font License.
 
 ## License

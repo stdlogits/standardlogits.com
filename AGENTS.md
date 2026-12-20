@@ -15,33 +15,33 @@ time and hydrated in the browser.
   canonical link. `src/Hero.svelte`, `src/Work.svelte`, `src/People.svelte`: the page's three parts;
   `src/Part.svelte`: a part's title beside its body.
 - `src/lib/standard.json`: the hero's numbers (below). `src/lib/odds.ts`: how they are written.
-  `src/lib/theme.ts`: the theme, from Ledger's `createTheme`.
+  `src/lib/theme.ts`: the theme, from Logprob's `createTheme`.
 - `public/`: copied into the build as is. `_headers` (CSP, security headers, caching), `robots.txt`,
   `sitemap.xml`, `llms.txt`, the mark (`favicon.svg`) and the images drawn from it and the card.
-  `vite.config.ts` serves Ledger's `theme-preflight.js` beside them (it applies the stored theme before
+  `vite.config.ts` serves Logprob's `theme-preflight.js` beside them (it applies the stored theme before
   first paint; a file, not inline, because the CSP allows no inline script); `index.html` gives it the
   theme's key.
 - `scripts/site/`: `standard.py` (the numbers), `prerender.mjs` (the build's last step),
   `render.mjs`, `paint/river.py` and `card.html` (the images; the card is a painting, `river.py`, with
-  the name set over it by `card.html`, as Ledger's DESIGN.md draws a card: Python with numpy, scipy and Pillow). `scripts/deploy.sh`, `scripts/verify-deployment.mjs`:
+  the name set over it by `card.html`, as Logprob's DESIGN.md draws a card: Python with numpy, scipy and Pillow). `scripts/deploy.sh`, `scripts/verify-deployment.mjs`:
   deploy and the live check. `scripts/deploy-mail.sh`: deploys the catch-all's Email Worker.
 - `mail/`: that Worker (`worker.js`) and its Wrangler config (below, "Mail").
 
 ## Design
 
-The site is drawn in Ledger, the design language of every Standard Logits product, which lives in
-[`stdlogits/ledger`](https://github.com/stdlogits/ledger): the package `@stdlogits/ledger`, pinned in
-`package.json` to a tag. Its `DESIGN.md` (`node_modules/@stdlogits/ledger/DESIGN.md` at the pinned
+The site is drawn in Logprob, the design language of every Standard Logits product, which lives in
+[`stdlogits/logprob`](https://github.com/stdlogits/logprob): the package `@stdlogits/logprob`, pinned in
+`package.json` to a tag. Its `DESIGN.md` (`node_modules/@stdlogits/logprob/DESIGN.md` at the pinned
 version) is the design, and its tokens, faces, motion, tip, theme and pieces are the only ones the site
-uses. A change to Ledger lands in that repository first, as a new tag, and reaches the site as a pin
+uses. A change to Logprob lands in that repository first, as a new tag, and reaches the site as a pin
 bump; never copy a piece into the site to change it. This repository's `DESIGN.md` lists what the site
 draws for itself.
 
-Follow Ledger exactly: flat and borderless, the depth tint as the one accent and only as fill, Wix
+Follow Logprob exactly: flat and borderless, the depth tint as the one accent and only as fill, Wix
 Madefor only with tabular numbers, motion on one curve, show rather than tell. Phone widths down to
 320 px must not scroll sideways.
 
-The dev server serves Ledger as source rather than pre-bundling it (`optimizeDeps.exclude`), because
+The dev server serves Logprob as source rather than pre-bundling it (`optimizeDeps.exclude`), because
 vite-plugin-svelte's pre-bundling hands its `.svelte.ts` modules to Svelte with their types still in;
 the server build compiles it too (`ssr.noExternal`) rather than leaving `.svelte` files to Node.
 

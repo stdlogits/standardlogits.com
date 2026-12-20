@@ -11,7 +11,7 @@ Standard Logits (https://standardlogits.com) is @treetowntree (treetown, https:/
 
 ## Data and code
 
-- [GitHub: stdlogits](https://github.com/stdlogits): the sites, the research code and Ledger, the design language they share
+- [GitHub: stdlogits](https://github.com/stdlogits): the sites, the research code and Logprob, the design language they share
 - [Hugging Face: stdlogits](https://huggingface.co/stdlogits): the Neuron Lens catalog and the lenses, CC BY 4.0
 
 ## This site
