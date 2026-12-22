@@ -39,7 +39,7 @@ Email Worker (`mail/worker.js`), which `npm run deploy:mail` deploys with the sa
 
 ## Credits
 
-By a9lim, treetown and Claude. The design is Logprob, whose Wix Madefor faces are under the SIL Open
+By a9lim and treetown. The design is Logprob, whose Wix Madefor faces are under the SIL Open
 Font License.
 
 ## License

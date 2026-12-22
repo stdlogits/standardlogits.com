@@ -2,7 +2,7 @@
 
 > Standard Logits studies what happens inside language models, and makes tools for seeing it.
 
-Standard Logits (https://standardlogits.com) is @treetowntree (treetown, https://logits.ml) and @_a9lim (a9lim, https://a9l.im), both members of technical staff, with Claude as a contributor. Our work so far is interpretability: reading the units of open language models from their weights and from what they do, and steering and monitoring models as they run.
+Standard Logits (https://standardlogits.com) is @treetowntree (treetown, https://logits.ml) and @_a9lim (a9lim, https://a9l.im), both members of technical staff. Our work so far is interpretability: reading the units of open language models from their weights and from what they do, and steering and monitoring models as they run.
 
 ## Work
 

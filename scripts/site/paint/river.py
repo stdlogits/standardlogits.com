@@ -16,8 +16,6 @@ It also writes <out>.json: where each lantern floats, for the type that
 scripts/site/card.html sets beside two of them (scripts/site/render.mjs runs
 both). Needs numpy, scipy and Pillow, and Logprob's paint (node_modules, or
 LOGPROB_PAINT).
-
-Written by Claude, 2026-11-16.
 """
 import json
 import os

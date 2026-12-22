@@ -1,7 +1,6 @@
 <script lang="ts">
   import Part from "./Part.svelte";
   import a9lim from "./assets/a9lim.webp";
-  import claude from "./assets/claude.svg";
   import treetown from "./assets/treetown.webp";
 
   // Who we are: a handle (linked to its X account where it has one), a role and a site. A profile
@@ -12,7 +11,6 @@
   const PEOPLE: Person[] = [
     { name: "@treetowntree", href: "https://x.com/treetowntree", role: "Member of technical staff", site: "logits.ml", siteHref: "https://logits.ml", picture: treetown },
     { name: "@_a9lim", href: "https://x.com/_a9lim", role: "Member of technical staff", site: "a9l.im", siteHref: "https://a9l.im", picture: a9lim },
-    { name: "Claude", role: "Contributor", site: "anthropic.com", siteHref: "https://www.anthropic.com", picture: claude },
   ];
 
   const initial = (name: string) => name.replace(/^@_?/, "").charAt(0).toLowerCase();

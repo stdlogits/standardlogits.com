@@ -27,9 +27,8 @@ What the site draws for itself, in Logprob:
   by what it does. Each carries its own mark, as its favicon draws it: Neuron Lens's lens and
   Drowse's closed eye, each in the paper's colour on the ramp tile.
 - **The people** (`src/People.svelte`). A handle linked to its X account, a role, a site. Profile
-  pictures go in each entry's `picture`: treetown's and a9lim's own, and for Claude the Claude mark
-  in white on its orange (`src/assets/claude.svg`, from Simple Icons). Without one a `wash2` disc
-  holds the name's first letter. Claude is listed as a contributor.
+  pictures go in each entry's `picture`: treetown's and a9lim's own. Without one a `wash2` disc
+  holds the name's first letter.
 - **The mark** (`public/favicon.svg`): the logit curve cut from the depth ramp, logit(p) for p from
   1% to 99% stroked in the paper's colour on the ramp tile, a sibling of Neuron Lens's lens and
   Drowse's eye. Logprob's DESIGN.md describes it, with the tile every mark shares, under "The marks and
