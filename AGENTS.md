@@ -34,10 +34,11 @@ The site is drawn in Logprob, the design language of every Standard Logits produ
 `package.json` to a tag. Its `DESIGN.md` (`node_modules/@stdlogits/logprob/DESIGN.md` at the pinned
 version) is the design, and its tokens, faces, motion, tip, theme and pieces are the only ones the site
 uses. A change to Logprob lands in that repository first, as a new tag, and reaches the site as a pin
-bump; never copy a piece into the site to change it. This repository's `DESIGN.md` lists what the site
+bump; a piece copied into the site to change it would split the site from every other Standard Logits
+surface. This repository's `DESIGN.md` lists what the site
 draws for itself.
 
-Follow Logprob exactly: flat and borderless, the depth tint as the one accent and only as fill, Wix
+The site follows Logprob exactly: flat and borderless, the depth tint as the one accent and only as fill, Wix
 Madefor only with tabular numbers, motion on one curve, show rather than tell. Phone widths down to
 320 px must not scroll sideways.
 
@@ -54,8 +55,8 @@ line). Every token and number comes from
 `src/lib/standard.json`, which `scripts/site/standard.py` writes (`python scripts/site/standard.py`;
 it needs torch, transformers and the model, from the shared `~/.venv`). It runs the model in float32:
 in bfloat16 the logits near 27 round to steps of 0.125, which ties tokens that differ and moves the
-small probabilities between devices. Rerun it only when the model or the prompt changes, commit its
-output, and redraw the images (`npm run images`). The page writes nothing about the model that the
+small probabilities between devices. It needs a rerun only when the model or the prompt changes; its
+output is committed, and the images are redrawn from it (`npm run images`). The page writes nothing about the model that the
 file doesn't hold, and the head and `llms.txt` say "far down the list" rather than a rank, so they
 don't drift from it.
 
@@ -104,9 +105,9 @@ node scripts/verify-deployment.mjs http://127.0.0.1:8788 --build dist
 a9's own Cloudflare account, production branch `main`, then verifies `https://standardlogits.com`. The
 Cloudflare user logged in on this machine also reaches the account that hosts drowse.ai, so the script
 pins every Wrangler call to `CLOUDFLARE_ACCOUNT_ID`, which it requires (from the environment or
-`~/.config/cloudflare/standardlogits.env`, outside the repo). Never run a Wrangler command for this
-site without that account ID. The Pages project and the custom domain must exist in that account
-first. Keep Rocket Loader and email obfuscation off: they add inline scripts the CSP blocks. The
+`~/.config/cloudflare/standardlogits.env`, outside the repo). A Wrangler command for this site without
+that account ID can land in drowse.ai's account instead. The Pages project and the custom domain must exist in that account
+first. Rocket Loader and email obfuscation are off, since they add inline scripts the CSP blocks. The
 zone's HSTS setting (a9's) replaces the header with `max-age=31536000; includeSubDomains; preload`,
 which `_headers` repeats (a year is the least the preload list accepts).
 
