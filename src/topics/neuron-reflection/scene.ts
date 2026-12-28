@@ -15,6 +15,8 @@ function bounce(s: Play, name: string, goal: number) {
   if (Math.abs(q.x - goal) + Math.abs(q.v) * 0.05 > 1e-3) s.moving = true; else { q.x = goal; q.v = 0; }
   return q.x;
 }
+/** So many words are on their way at a time, that none is there at once. */
+const SPAN = 4;
 /** How many words two replies have in common from the start. */
 const common = (a: Reply, b: Reply) => { let n = 0; while (n < a.words.length && n < b.words.length && a.words[n].text === b.words[n].text && a.words[n].tail === b.words[n].tail) n += 1; return n; };
 
@@ -35,7 +37,7 @@ export default {
     const last = st.last as Reply | undefined;
     if (last !== now) { st.same = last ? common(last, now) : 0; st.old = last; st.last = now; st.since = s.step < 2 || s.still ? 99 : 0; }
     st.since += s.dt;
-    const come = smooth(lin(p2, 0.38, 0.55)), since = s.still ? 99 : (st.since as number), words = now.words.length, show = Math.min(lin(p2, 0.6, 1) * words, (st.same as number) + Math.max(0, (since - 0.14) / 0.045)), z = P.size;
+    const come = smooth(lin(p2, 0.38, 0.55)), since = s.still ? 99 : (st.since as number), words = now.words.length, first = lin(p2, 0.6, 1) * (words + SPAN - 1), anew = Math.max(0, (since - 0.1) / 0.045), show = Math.min(first, (st.same as number) + anew), z = P.size;
 
     // The field is the model's head: as it says that it is a cat it gets ears.
     // From one such reply to the next it keeps them.
@@ -72,7 +74,7 @@ export default {
         f.word(`${r.id}.${i}`, text, x, y, { size: z, weight: 500, align: -1, tone: of ? "paper" : "ink", a: v });
         if (tail) f.word(`${r.id}.${i}t`, tail, P.x + q.end * z, y, { size: z, weight: 500, align: -1, tone: "ink", a: v });
       });
-      say(now, 0, words, (i) => clamp(show - i) * come);
+      say(now, 0, words, (i) => Math.min(smooth((first - i) / SPAN), i < st.same ? 1 : smooth((anew - i + (st.same as number)) / SPAN)) * come);
       const old = st.old as Reply | undefined, out = 1 - smooth(since / 0.14); if (old && out > 0) say(old, st.same as number, 99, () => out * come);
       if (s.step >= 2 && p2 > 0.9) f.part({ id: "says", x: P.x + (P.seats.get(now.id)!.reduce((a, q) => Math.max(a, q.x + q.w), 0) * z) / 2, y: top + (Math.max(...P.seats.get(now.id)!.map((q) => q.y)) * z + (LEAD / 2) * z) / 2, w: P.seats.get(now.id)!.reduce((a, q) => Math.max(a, q.x + q.w), 0) * z + 16, h: Math.max(...P.seats.get(now.id)!.map((q) => q.y)) * z + (LEAD / 2) * z, round: 8, name: "Qwen3-8B", note: `The start of one reply with greedy decoding.${now.worse === "0" ? "" : ` The loss on ordinary web text is ${now.worse}% higher.`}` });
     }

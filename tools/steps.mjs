@@ -6,13 +6,14 @@
 //   node tools/steps.mjs <slug> <folder> [size] --press '<selector>' [--at 1]   what a press on something does at a step, e.g. '[data-part=pick1]'
 // Sizes: d 1440×900 · l the same on white · x 1920×1080 · n 1280×720 · t 820×1180 · p phone 390×760 · q the same on white ·
 // s 320×568 · u 951×537, a folding phone open · v the same on white · e 375×553, a small phone with its browser's bars · h 844×390, a phone on its side. Without a list: d,l,n,p,q,s,h.
+// --open opens the paragraph under the line first.
 // --do runs actions at every step before its picture (as in shot.mjs): '[{"move":[700,400]},{"wait":400}]'
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { act, slot } from "./turn.mjs";
 
-const args = process.argv.slice(2), flag = (n) => { const i = args.indexOf(`--${n}`); return i < 0 ? undefined : args.splice(i, 2)[1]; };
+const args = process.argv.slice(2).filter((a) => a !== "--open"), opened = process.argv.includes("--open"), flag = (n) => { const i = args.indexOf(`--${n}`); return i < 0 ? undefined : args.splice(i, 2)[1]; };
 const press = flag("press"), at = Number(flag("at") ?? 0), film = flag("film") ?? (press ? "press" : undefined), doing = JSON.parse(flag("do") ?? "[]"), name = flag("name") ?? "", from = flag("from"), base = flag("base") ?? "http://localhost:5200";
 const [slug, out, list] = args, sizes = (list ?? (film ? "d" : "d,l,n,p,q,s,h")).split(",");
 const SIZE = { d: [1440, 900, 1, "dark"], l: [1440, 900, 1, "light"], x: [1920, 1080, 1, "dark"], n: [1280, 720, 1, "dark"], t: [820, 1180, 1, "dark", 1], p: [390, 760, 2, "dark", 1], q: [390, 760, 2, "light", 1], s: [320, 568, 2, "dark", 1], u: [951, 537, 2, "dark", 1], v: [951, 537, 2, "light", 1], e: [375, 553, 2, "dark", 1], h: [844, 390, 2, "dark", 1] };
@@ -26,6 +27,7 @@ const one = async (id) => {
   page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") wrong.add(m.text()); }); page.on("pageerror", (e) => wrong.add(String(e)));
   if (film === undefined) {
     await page.goto(`${base}/${slug}`, { waitUntil: "load" }); await page.waitForSelector(".dot"); await page.waitForTimeout(900);
+    if (opened) { await page.click(".explain"); await page.waitForTimeout(700); }
     const n = await page.locator(".dot").count();
     for (let i = 0; i < n; i += 1) {
       if (i) { await page.keyboard.press("ArrowRight"); await page.waitForTimeout(450); }
@@ -39,6 +41,7 @@ const one = async (id) => {
     const k = Number(film), back = Object.is(k, -0) || k < 0 || film.startsWith("-"), goal = Math.abs(k), first = press ? [slug, at] : from ? from.split(":") : [slug, back ? goal + 1 : Math.max(0, goal - 1)];
     await page.clock.install(); await page.goto(`${base}/${goal === 0 && !from && !back ? "" : first[0]}`, { waitUntil: "load" }); await page.waitForTimeout(700);
     if (goal || back || from || press) { await page.waitForSelector(".dot"); for (let i = 0; i < Number(first[1] ?? 0); i += 1) { await page.keyboard.press("ArrowRight"); await page.waitForTimeout(150); } }
+    if (opened) await page.evaluate(() => document.querySelector(".explain").click());
     await page.clock.runFor(3200); await page.waitForTimeout(250); await page.clock.pauseAt(new Date(Date.now() + 8000));
     if (press) await page.evaluate((s) => document.querySelector(s).click(), press); else if (goal === 0 && !back) await page.evaluate((s) => { const a = document.createElement("a"); a.href = `/${s}`; document.body.append(a); a.click(); a.remove(); }, slug); else await page.keyboard.press(back ? "ArrowLeft" : "ArrowRight");
     await page.waitForTimeout(500);

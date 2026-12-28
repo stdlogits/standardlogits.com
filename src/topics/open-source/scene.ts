@@ -1,6 +1,6 @@
 import type { Frame } from "../../engine/frame";
 import { label, rowPlan, type Rect } from "../../engine/kit";
-import { clamp, lerp, smooth, stagger } from "../../engine/maths";
+import { clamp, lerp, lin, smooth, stagger } from "../../engine/maths";
 import type { Play, Scene } from "../../engine/play";
 import { HIGH, marksPlan } from "./plan";
 
@@ -55,7 +55,7 @@ export default {
       MORE.forEach((_, k) => { const r = rows[rows.length - 1]; if (r.length && rowPlan(names([...r, k]), 0, 0, { size, pad }).w > s.w) rows.push([k]); else r.push(k); });
       if (rows.length < 3) break;
     }
-    const top = s.wide ? s.h - Math.max(size * 1.9, s.h * 0.1) - (rows.length - 1) * pitch : Math.min(s.h * HIGH * 2 + size * 1.5, s.h - size * 1.1 - (rows.length - 1) * pitch);
+    const top = s.wide ? s.h - Math.max(size * lerp(1, 1.9, lin(s.h, 250, 380)), s.h * 0.1 * lin(s.h, 250, 380)) - (rows.length - 1) * pitch : Math.min(s.h * HIGH * 2 + size * 1.5, s.h - size * 1.1 - (rows.length - 1) * pitch);
     rows.forEach((r, j) => rowPlan(names(r), s.w / 2, top + j * pitch, { size, pad }).chips.forEach((q, i) => chip(f, s, `more-${r[i]}`, MORE[r[i]], q, size, smooth(stagger((up - 0.45) / 0.55, r[i] / MORE.length, 0.5)))));
   },
 } satisfies Scene;

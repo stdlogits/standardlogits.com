@@ -64,28 +64,30 @@ export default {
     });
 
     // The line, and the direction it stands across.
-    const long = Math.min(P.h / 2 / Math.max(Math.abs(nx), 1e-6), s.w / 2 / Math.max(Math.abs(ny), 1e-6)), half = long, knob = clamp(dn * 0.8, 16, 24) * settle(p2 * 5 - 4) * (1 - leave), w = Math.max(3.5, 4.5 * s.k);
+    const added = "steering vector", wAdded = measure(added, s.big, 600, true), base = P.h + P.strip / 2, KEY = { w: clamp(s.w * 0.1, 40, 120), x: 0, y: base }, all = KEY.w + s.big * 0.85 + wAdded; KEY.x = cx - all / 2 + KEY.w / 2;
+    const half = Math.min(P.h / 2 / Math.max(Math.abs(nx), 1e-6), s.w / 2 / Math.max(Math.abs(ny), 1e-6)), knob = clamp(dn * 0.8, 16, 24) * settle(p2 * 5 - 4) * (1 - leave), w = Math.max(3.5, 4.5 * s.k);
     if (half > 1) {
       const ex = -ny * (half - knob / 2), ey = nx * (half - knob / 2);
       f.string(cx - ex, cy - ey, cx + ex, cy + ey, C.ink, { w: w * (1 + 0.4 * s.at("line")), silk: false });
       if (knob > 0.5) for (const k of [-1, 1]) f.neuron(cx + k * ex, cy + k * ey, knob * (1 + 0.25 * s.at(`line${k}`)), C.ink);
-      const ax = cx - ny * P.off, ay = cy + nx * P.off, a = flow(lin(p1, 0.62, 1));
-      if (a > 0) direction(f, s, ax - nx * P.arrow * 0.48, ay - ny * P.arrow * 0.48, ax + nx * P.arrow * 0.52, ay + ny * P.arrow * 0.52, { c: C.ink, t: a, w: thick(s) * (1 + 0.2 * s.at("arrow")) });
+      // At last the direction goes under the picture, to its name.
+      const down = flow(lin(p3, 0, 0.45)), ax = lerp(cx - ny * P.off, KEY.x, down), ay = lerp(cy + nx * P.off, KEY.y, down), a = flow(lin(p1, 0.62, 1)), long = lerp(P.arrow, KEY.w, down);
+      if (a > 0) direction(f, s, ax - nx * long * 0.48, ay - ny * long * 0.48, ax + nx * long * 0.52, ay + ny * long * 0.52, { c: C.ink, t: a, w: thick(s) * (1 + 0.2 * s.at("arrow")) });
       if (s.step === 0) f.part({ id: "line", x: cx, y: cy, w: 40, h: P.h, round: 20, name: "The probe", note: "The decision boundary: a hyperplane in 2,048 dimensions seen edge-on." });
       if (s.step === 1) f.part({ id: "arrow", x: ax, y: ay, w: P.arrow, h: 44, round: 22, name: "The probe’s direction", note: "The farther a sentence lies in this direction the more confident the probe is that it is true." });
       if (s.step === 2) for (const k of [-1, 1]) f.part({ id: `line${k}`, x: cx + k * ex, y: cy + k * ey, w: 52, h: 52, round: 26, name: "Rotate the probe", note: "Drag it to rotate it. Other angles misclassify some of the 40 held-out sentences." });
     }
 
     // What is written.
-    const base = P.h + P.strip / 2, score = `${right} of ${NEW.length} right`, side = Math.min(s.w / 4, (s.w - measure("+ steering vector", s.big, 600, true)) / 4), at = lerp(s.w / 4, side, s.e(2)), name = { strong: true };
+    const score = `${right} of ${NEW.length} right`, side = Math.min(s.w / 4, (s.w - all) / 4), at = lerp(s.w / 4, side, s.e(2)), name = { strong: true };
     label(f, "false", "false", at, base, s, name); label(f, "true", "true", s.w - at, base, s, name);
     label(f, "score", score, cx, base, s, { ...name, a: smooth(p2 * 6 - 5) * (1 - leave) });
     if (p1 < 0.3) { const room = s.w / 2 - 20, size = fitting([s.big, s.small], (z) => lines(room, z) < 2), n = lines(room, size); PAIR.forEach((i, k) => breaks(OLD[i])[n].forEach((t, l) => f.word(`say${k}${l}`, t, (s.w / 4) * (2 * k + 1), P.y + P.first / 2 + size * (1.4 + 1.35 * l), { size, tone: "ink", a: 1 - smooth(p1 * 6) }))); }
-    if (p3 > 0) label(f, "steer", "+ steering vector", cx, base, s, { strong: true, a: smooth(lin(p3, 0.3, 0.6)) });
+    if (p3 > 0) label(f, "steer", added, cx + all / 2, base, s, { strong: true, align: 1, a: smooth(lin(p3, 0.3, 0.6)) });
 
     // What answers.
     if (s.step === 0) PAIR.forEach((i, k) => f.part({ id: `q${i}`, x: (s.w / 4) * (2 * k + 1), y: P.y, w: P.first, h: P.first, round: P.first / 2, name: k ? "A true sentence" : "A false sentence", note: "Its position comes from 2,048 activations after layer 4.", ...(s.touch ? {} : { press: () => s.go(1) }) }));
     if (s.step === 1) OLD.forEach((q, i) => { const [x, y] = P.old[i]; f.part({ id: `q${i}`, x, y, w: d + 6, h: d + 6, round: d, name: says(q), note: q.true ? "True." : "False." }); });
-    if (s.step === 3) f.part({ id: "arrow", x: cx - ny * P.off, y: cy + nx * P.off, w: P.arrow, h: 44, round: 22, name: "Steering vector", note: "The probe’s direction added to an activation. With it LLaMA-2 treated false statements as true (Marks and Tegmark 2023).", to: "steering-vector" });
+    if (s.step === 3) f.part({ id: "arrow", x: cx, y: base, w: all + 16, h: 44, round: 22, name: "Steering vector", note: "The probe’s direction added to an activation. With it LLaMA-2 treated false statements as true (Marks and Tegmark 2023).", to: "steering-vector" });
   },
 } satisfies Scene;

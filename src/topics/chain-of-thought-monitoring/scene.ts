@@ -68,7 +68,7 @@ export default {
       for (let k = 0; k < 100; k += 1) {
         if (k === F.mid && shrink < 1) continue;
         // They are dealt from the one in the middle, small at first and the near ones before the far ones, so that they never lie on a heap.
-        const to = F.at(k), far = Math.hypot(to.x - seat.x, to.y - seat.y) / Math.hypot(w, h), mine = flow(lin(p2, 0.3 + far * 0.24, 0.62 + far * 0.36)), m = mix(seat, to, mine), z = k === F.mid ? 1 : lerp(0.3, 1, mine), r = { ...m, w: m.w * z, h: m.h * z }, says = smooth(lit - rank[k]) * lain, silent = smooth(mute - (99 - rank[k])) * lain, on = Math.max(says, silent), g = lerp(OFF, 1, on), q = { ...r, w: r.w * g, h: r.h * g }, page = blend(blend(C.wash2, blue(1), says), C.no, silent);
+        const to = F.at(k), far = Math.hypot(to.x - seat.x, to.y - seat.y) / Math.hypot(w, h), mine = flow(lin(p2, 0.3 + far * 0.24, 0.62 + far * 0.36)), m = mix(seat, to, mine), z = k === F.mid ? 1 : lerp(0.3, 1, mine), r = { ...m, w: m.w * z, h: m.h * z }, says = s.to(`says${k}`, lit - rank[k] > 0.5 ? 1 : 0, 0.3) * lain, silent = s.to(`mute${k}`, mute - (99 - rank[k]) > 0.5 ? 1 : 0, 0.3) * lain, on = Math.max(says, silent), g = lerp(OFF, 1, on), q = { ...r, w: r.w * g, h: r.h * g }, page = blend(blend(C.wash2, blue(1), says), C.no, silent);
         f.cell(q.x, q.y, q.w, q.h, page, { r: q.w * 0.16 });
         const seen = (k === F.mid ? 1 : smooth((deal - 0.7) / 0.3)) * (1 - smooth(silent * 2));
         if (seen > 0) for (let i = 0; i < 3; i += 1) { const l = lineOf(q, i); f.box(l.x, l.y, l.w, l.h, l.h, blend(C.rest, blend(page, C.paper, i === 1 ? 1 : 0.42), says), seen); }
@@ -105,7 +105,7 @@ export default {
     STEPS.forEach((q, i) => {
       const r0 = to(P.step[q.at], i), big = 1 + 0.14 * came * Math.max(0, 1 - Math.abs(at - i)) * (1 - smooth(lin(p1, 0, 0.3))) * gone, r = { ...r0, w: r0.w * big, h: r0.h * big }, bad = i === 2 ? wrong * (1 - shrink) : 0;
       f.cell(r.x, r.y, r.w, r.h, blend(blend(blue(1), C.hand, bad), C.rest, smooth((shrink - 0.45) / 0.55)), { r: Math.min(size * 0.5, r.h / 2), id: `n${i}` });
-      const look = { size, weight: 600 }; f.word(`n${i}`, q.says, r.x, r.y, { ...look, tone: "paper", a: gone * (1 - smooth(bad * 4)) }); if (bad > 0.4) f.word(`n${i}no`, q.says, r.x, r.y, { ...look, tone: "ink", a: gone * smooth(lin(bad, 0.4, 0.8)) });
+      const look = { size, weight: 600 }; f.word(`n${i}`, q.says, r.x, r.y, { ...look, tone: "paper", a: gone * (1 - smooth(bad * 2)) }); if (bad > 0.5) f.word(`n${i}no`, q.says, r.x, r.y, { ...look, tone: "ink", a: gone * smooth(bad * 2 - 1) });
     });
     if (open > 0) f.cell(place.x, place.y, place.w * open, place.h * open, C.hand, { r: size * 0.5, a: smooth(open * 4) * gone });
 

@@ -1,4 +1,4 @@
-import { fitting, clamp, flow, lerp, smooth, stagger } from "../../engine/maths";
+import { fitting, clamp, flow, lerp, lin, smooth, stagger } from "../../engine/maths";
 import { measure } from "../../engine/measure";
 import type { Frame } from "../../engine/frame";
 import type { Play, Scene } from "../../engine/play";
@@ -47,7 +47,7 @@ function family(f: Frame, s: Play, P: Plan, t: number) {
   KIN.map((_, i) => i).reverse().forEach((i) => {
     const q = KIN[i], g = at(i), k = smooth(there(i) * 3), hot = s.at(`k${i}`);
     f.of(`k${i}`, () => f.cell(g.x, g.y, g.w + 6 * hot, H + 4 * hot, C.ramp(q.back ? 0 : 1), { r: H / 2, a: k, id: `kin${i}` }));
-    f.word(`kin${i}`, q.name, g.x, g.y, { size: z, weight: 500, tone: "paper", a: smooth(there(i) * 3 - 1.6) });
+    f.word(`kin${i}`, q.name, g.x, g.y, { size: z, weight: 500, tone: "paper", a: smooth(lin(there(i), 0.3, 0.85)) });
     if (t > 0.6) f.part({ id: `k${i}`, x: g.x, y: g.y, w: g.w, h: Math.max(H, Math.min(40, pitch - 2)), round: H / 2, name: q.name, note: q.note, to: q.to });
   });
 }
@@ -56,7 +56,7 @@ export default {
   secs: [0, 1.5, 1.1, 1.9],
   controls: [{ kind: "choice", id: "lens", label: "Lens", from: 2, until: 2, value: "tuned", options: CHOICE.map((k) => ({ value: k, label: k.length > 1 ? k[0].toUpperCase() + k.slice(1) : k })) }],
   draw(f, s) {
-    const C = s.C, P = planOf(s), p1 = s.p(1), e3 = s.e(3), gone = 1 - smooth(s.p(3) * 2.4), come = s.still ? 1 : clamp((s.t - 0.2) / 1.6), id: string = s.step >= 2 ? s.state.lens : "logit";
+    const C = s.C, P = planOf(s), p1 = s.p(1), e3 = s.p(3), gone = 1 - smooth(s.p(3) * 2.4), come = s.still ? 1 : clamp((s.t - 0.2) / 1.6), id: string = s.step >= 2 ? s.state.lens : "logit";
     const is = Object.fromEntries(CHOICE.map((k) => [k, s.to(`is-${k}`, k === id ? 1 : 0, 0.5)])) as Record<(typeof CHOICE)[number], number>, square = clamp(is.tuned + is.J + is.R + is.S), ahead = clamp(is.tuned + is.J + is.R + is.logit), on = (k: number) => smooth(k * 1.6 - 0.6);
 
     if (gone > 0) {

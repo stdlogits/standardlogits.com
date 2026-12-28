@@ -7,7 +7,7 @@ import { CHIP, chipW, CLOCK as D, mixed, says, saysW, tri, type Spot } from "../
 import data from "./data.json";
 
 // One K neuron and one Q neuron of Qwen3.5-2B with the same number, in three texts (data.json), and at the end the neurons of
-// one head of Inkling-2 Mini, from the figure in Goodfire's post. The post does not say which layer that head is in.
+// one head of Inkling 2 Mini, from the figure in Goodfire's post. The post does not say which layer that head is in.
 const LINES = ["The White Rabbit", "who was already late"];
 const ROWS = data.rows, INK = data.inkling, KMAX = 0.144, QMAX = 12.4;
 const share = (p: number) => `${Math.round(p * 100)}%`;
@@ -72,8 +72,11 @@ export default {
       const gone = first ? flow(lin(p4, 0.08, 0.6)) : 0, kd = first ? lerp(d, P.k[0].d, gone) : d * grown, qd = first ? lerp(d, P.q[0].d, gone) : d * grown, kk = { x: lerp(k.x, P.k[0].x, gone), y: lerp(k.y, P.k[0].y, gone) }, qq = { x: lerp(q.x, P.q[0].x, gone), y: lerp(q.y, P.q[0].y, gone) }, all = first ? 1 : on;
       if (all > 0.003) f.of(first ? "k" : `k${i}`, () => tri(f, true, kk.x, kk.y, kd * (1 + 0.05 * s.at(`k${i}`)), C.lit(D, lights(r.key, KMAX)), { a: all, id: first ? "K" : undefined }));
       const ql = lights(r.read, QMAX) * (first ? 1 - 0.86 * off : 1); if (qs > 0.01) f.of(first ? "q" : `q${i}`, () => { tri(f, false, qq.x, qq.y, qd * qs * (1 + 0.05 * s.at(`q${i}`)), blend(C.lit(D, ql), C.no, first ? off * here : 0), { a: all, id: first ? "Q" : undefined }); });
-      if (first && !gone) {
-        const named = here * smooth(solo * 3 - 2) * smooth(lin(rise, 0.1, 0.4)), z = s.big; label(f, "name-k", "K neuron", k.x - d * 0.72, k.y, s, { strong: true, size: z, align: 1, a: named }); label(f, "name-q", "Q neuron", q.x - d * 0.72, q.y, s, { strong: true, size: z, align: 1, a: named });
+      if (first && here > 0) {
+        const named = here * smooth(solo * 3 - 2) * smooth(lin(rise, 0.1, 0.4)), z = s.big, wq = measure("Q neuron", z, 600, true), look = { strong: true, size: z };
+        // Under a narrow arch there is no room for a name: then both stand outside it, a little higher.
+        const tight = smooth(s.to("tight", s.wide && q.x - k.x - d * 1.3 - wq < z * 0.3 ? 1 : 0, 0.35)), off = clamp(size * 0.32, 5, 12) / 2 + z * 0.4, wk = measure("K neuron", z, 600, true), up = z * Math.max(1.3 * tight, 0.45 * clamp((wk - k.x + d * 0.72) / (z * 0.4)) * (1 - tight)); // where the first one has no room beside its mark either, both stand a little higher
+        label(f, "name-k", "K neuron", Math.max(k.x - lerp(d * 0.72, off, tight), wk), k.y - up, s, { ...look, align: 1, a: named }); f.of("q", () => label(f, "name-q", "Q neuron", q.x - d * 0.72, q.y - up * (1 - tight), s, { ...look, align: 1, a: named * (1 - tight) })); f.of("q", () => label(f, "name-q2", "Q neuron", q.x + off, q.y - up, s, { ...look, align: -1, a: named * tight }));
       }
       // The likeliest next word of each text, where there is room for it.
       if (F.next) { const c = b.chips.at(-1)!, t = r.next[0] as string, z = chipW(t, b.size), a2 = smooth(lin(p2, 0.5 + 0.1 * i, 0.8 + 0.1 * i)) * (1 - smooth(lin(p3, 0, 0.2))) * on; if (a2 > 0) { const x = F.next + z / 2; f.box(x, c.y, z, b.size * CHIP, b.size * 0.5, C.ramp(1), a2); f.word(`next${i}`, t, x, c.y, { size: b.size, weight: 600, tone: "paper", a: a2 }); } }
@@ -95,12 +98,15 @@ export default {
 
     // Every K neuron at “(” with every Q neuron at “)”.
     if (p4 > 0) {
-      const a = smooth(lin(p4, 0.4, 0.7)), kn = INK.k.map((_, i) => (i ? flow(stagger(lin(p4, 0.42, 0.85), i / INK.k.length, 0.5)) : 1)), qn = [1, flow(lin(p4, 0.5, 0.85))], W = clamp(P.p * 0.4, 12, 32);
-      for (const [q, k, v] of INK.pairs) { const i = INK.k.findIndex((n) => n[0] === k), j = INK.q.findIndex((n) => n[0] === q), A = P.k[i], B = P.q[j], go = smooth(lin(p4, 0.55 + 0.02 * i, 0.85 + 0.015 * i)), near = Math.max(s.at(`ik${i}`), s.at(`iq${j}`)), any = s.near ?? ""; if (go > 0) { const y0 = A.y + A.d * 0.22, y1 = B.y - B.d * 0.22, m = (y1 - y0) * 0.5, x1 = B.x + (j ? 0 : (A.x - B.x) * 0.045); f.curve(A.x, y0, A.x, y0 + m, x1, y1 - m, x1, y1, blue, { w: Math.max(1.2, (v / 4.842) * W), t1: go, a: /^i[kq]/.test(any) ? lerp(0.25, 1, near) : i === 0 && j === 0 ? 1 : 0.8, silk: v > 0.5, yarn: 3 + i }); } }
+      const a = smooth(lin(p4, 0.4, 0.7)), kn = INK.k.map((_, i) => (i ? flow(stagger(lin(p4, 0.42, 0.85), i / INK.k.length, 0.5)) : 1)), qn = [1, flow(lin(p4, 0.5, 0.85))], W = clamp(P.p * 0.62, 18, 58);
+      // What the pairs of the first Q neuron add up to is one stream: each strand joins it beside the last, in the order the K neurons stand. The other Q neuron's pairs are next to nothing and stay faint.
+      const mine = INK.pairs.filter(([q]) => q === INK.q[0][0]).map(([, k, v]) => ({ i: INK.k.findIndex((n) => n[0] === k), v })).sort((x, y) => P.k[x.i].x - P.k[y.i].x), all = mine.reduce((x, m) => x + m.v, 0), any = /^i[kq]/.test(s.near ?? ""); let run = -W / 2;
+      const strand = (i: number, j: number, x1: number, wide: number, a: number, silk: boolean) => { const A = P.k[i], B = P.q[j], go = smooth(lin(p4, 0.55 + 0.02 * i, 0.85 + 0.015 * i)), y0 = A.y + A.d * 0.22, y1 = B.y - B.d * 0.22, m = (y1 - y0) * 0.56; if (go > 0) f.curve(A.x, y0, A.x, y0 + m, x1, y1 - m, x1, y1, blue, { w: wide, t1: go, a, silk, yarn: 3 + i }); };
+      INK.pairs.forEach(([q, k]) => { const i = INK.k.findIndex((n) => n[0] === k), j = INK.q.findIndex((n) => n[0] === q); if (j) strand(i, j, P.q[j].x, 1.2, lerp(0.2, 0.9, s.at(`iq${j}`)), false); });
+      mine.forEach(({ i, v }) => { const wide = (v / all) * W, x = P.q[0].x + run + wide / 2, near = Math.max(s.at(`ik${i}`), s.at("iq0")); run += wide; strand(i, 0, x, Math.max(1.4, wide), any ? lerp(0.3, 1, near) : 1, wide > 3); });
       INK.k.forEach((n, i) => { if (i) f.of(`ik${i}`, () => tri(f, true, P.k[i].x, P.k[i].y, P.k[i].d * kn[i], C.lit(D, 0.45 + 0.55 * Math.sqrt((n[2] as number) / 3.56)))); }); f.of("iq1", () => tri(f, false, P.q[1].x, P.q[1].y, P.q[1].d * qn[1], C.lit(D, 0.6)));
       const line = (key: string, words: string, mark: string, y: number) => { const z = P.size, wt = measure(words, z) + z * 0.5, wc = P.wc, x0 = P.mid - wt - wc / 2; f.box(P.mid, y, wc, P.ch, z * 0.4, C.wash2, a); f.word(`${key}-mark`, mark, P.mid, y, { size: z, weight: 600, a }); f.word(key, words, x0 + wt - z * 0.5, y, { size: z, align: 1, tone: "ink2", a }); };
       line("open", LINES[0], "(", P.top); line("shut", LINES[1], ")", P.foot);
-      label(f, "most", "54% of the score", P.mid - W * 0.62 - 10, (P.k[0].y + P.q[0].y) / 2 + s.h * 0.1, s, { strong: true, size: s.big, align: 1, glass: true, a: smooth(lin(p4, 0.8, 1)) });
       if (s.step === 4) {
         INK.k.forEach((n, i) => f.part({ id: `ik${i}`, x: P.k[i].x, y: P.k[i].y, w: P.p, h: Math.max(P.k[i].d / 2 + 8, 44), round: 8, name: `K neuron ${n[0]}`, note: `Fires on ${n[1]}. Its pairs account for ${Math.round(((n[3] as number) / INK.match) * 100)}% of the attention score.${i ? "" : " “)” puts 99% of its attention on “(”."}`, href: "https://www.goodfire.com/research/neuron-based-attention-might-just-work" }));
         INK.q.forEach((n, i) => f.part({ id: `iq${i}`, x: P.q[i].x, y: P.q[i].y, w: Math.max(P.q[i].d, 44), h: Math.max(P.q[i].d / 2 + 8, 44), round: 8, name: `Q neuron ${n[0]}`, note: i ? "Fires on quotation marks. Its pairs account for 2% of the attention score." : "Fires on closing parentheses. On average 12 of a head’s 256 Q neurons and 15 of its 256 K neurons are active.", href: "https://www.goodfire.com/research/neuron-based-attention-might-just-work" }));

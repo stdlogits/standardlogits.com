@@ -3,6 +3,8 @@
 /* Known as lengths, so that a script reads them in px. */
 @property --read { syntax: "<length>"; inherits: true; initial-value: 24px; }
 @property --label { syntax: "<length>"; inherits: true; initial-value: 17px; }
+/* How far down a paragraph that opens can be seen (Topic.svelte). */
+@property --cut { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 
 :root {
   /* A picture on a big screen may be big. */
@@ -113,6 +115,8 @@ svg[viewBox="0 0 24 24"][width="24"] { stroke-width: 1.9; }
 .ride { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
 .ride.sky { top: calc(-1 * var(--above)); }
 .ride.said { z-index: 1; } .ride.pressed { z-index: 3; }
+/* On a topic's page the buttons and links come first: a part of the picture may reach a little beyond it. */
+.ride.pressed.under { z-index: 1; }
 /* It reaches further than the window, up and down: when a page is thrown, the browser shows what is there before the next frame is
    drawn. (The same 1.5 and 0.22 stand in engine/sky.ts, OVER and ABOVE.) */
 :root { --above: 22vh; --above: 22lvh; }
@@ -130,12 +134,15 @@ svg[viewBox="0 0 24 24"][width="24"] { stroke-width: 1.9; }
 /* What has no corners of its own gets a soft ring. */
 :where(:is(a, button, input):focus-visible) { border-radius: 8px; }
 .pad:focus-visible { outline: 2px solid var(--night); outline-offset: 3px; }
+:root[data-hand] :focus-visible { outline: none; }
 
 html { scrollbar-gutter: auto; -webkit-tap-highlight-color: transparent; }
 body { position: relative; overflow-x: clip; }
 
 /* A name over busy ground: the lines and lights under it fade out around it. No box is seen. */
-.w.on-glass { --haze: color-mix(in srgb, var(--paper) 86%, transparent); padding: 0.2em 0.4em 0.24em; border-radius: 0.8em; background: var(--haze); box-shadow: 0 0 0.4em 0.2em var(--haze); }
+.w.on-glass { padding: 0.2em 0.4em 0.24em; }
+.w.on-glass::before { --haze: color-mix(in srgb, var(--paper) 86%, transparent); content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 0.8em; background: var(--haze); box-shadow: 0 0 0.4em 0.2em var(--haze); opacity: var(--mist, 1); }
+.w.on-glass.below::before { clip-path: inset(0.18em -1em -1em); } /* it starts where the line above it ends */
 /* A part of the picture that opens a page has an arrow after its name. */
 .w.opens::after { content: ""; display: inline-block; width: 0.62em; height: 0.62em; margin-left: 0.28em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 2.5 5.5 5.5-5.5 5.5'/%3E%3C/svg%3E") center / contain no-repeat; opacity: 0.7; }
 
@@ -150,17 +157,18 @@ body { position: relative; overflow-x: clip; }
 /* A tablet held upright: the page is narrow and high, so its words may be larger than the width alone would give. */
 @media (min-width: 721px) and (max-aspect-ratio: 1/1) {
   :root { --name: 600 clamp(48px, 7vw, 80px)/1.08 var(--display); --read: clamp(22px, 2.9vw, 31px); --label: clamp(17px, 2.1vw, 21px); --press: 58px; }
-  .plate-title { font-size: min(7vw, 80px, (100vw - 2 * var(--gutter) - 130px) / var(--one, 8)); }
+  .plate-title { font-size: min(7vw, 80px, (100vw - 2 * var(--gutter) - 146px) / var(--one, 8)); }
+  .plate-says { font-size: clamp(19.5px, 2.55vw, 28px); } /* sixty characters and the button beside them stay on one line, so that the picture under it never moves */
 }
 @media (max-width: 720px) {
   :root { --name: 600 clamp(32px, min(10.4vw, 6vh), 44px)/1.1 var(--display); --read: 19px; --label: 16px; --press: 48px; }
   /* A name is set as large as one line takes; a very long one stands on two. (--em is how wide it is, src/lib/widths.ts; beside it is the button with the page's links.) */
-  .plate-title { font-size: min(10.4vw, 44px, (100vw - 2 * var(--gutter) - 92px) / var(--em, 4)); }
-  .plate-title.two { width: max-content; max-width: calc(100vw - 2 * var(--gutter) - 90px); font-size: min(9.2vw, 37px, (100vw - 2 * var(--gutter) - 92px) / var(--em, 7)); line-height: 1.06; white-space: normal; text-wrap: balance; }
+  .plate-title { font-size: min(10.4vw, 44px, (100vw - 2 * var(--gutter) - 118px) / var(--em, 4)); }
+  .plate-title.two { width: max-content; max-width: calc(100vw - 2 * var(--gutter) - 116px); font-size: min(9.2vw, 37px, (100vw - 2 * var(--gutter) - 118px) / var(--em, 7)); line-height: 1.06; white-space: normal; text-wrap: balance; }
   .plate { padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
   .plate-room { margin-block: var(--s4); }
 }
-@media (max-width: 720px) and (max-height: 620px) { :root { --read: 18px; --label: 15px; --key: 40px; } .plate-title { font-size: min(9vw, 34px, (100vw - 2 * var(--gutter) - 92px) / var(--em, 4)); line-height: 1.16; } .plate-title.two { font-size: min(7.6vw, 30px, (100vw - 2 * var(--gutter) - 92px) / var(--em, 7)); } .plate { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } .plate-room { margin-block: 10px 12px; } }
+@media (max-width: 720px) and (max-height: 620px) { :root { --read: 18px; --label: 15px; --key: 40px; } .plate-title { font-size: min(9vw, 34px, (100vw - 2 * var(--gutter) - 118px) / var(--em, 4)); line-height: 1.16; } .plate-title.two { font-size: min(7.6vw, 30px, (100vw - 2 * var(--gutter) - 118px) / var(--em, 7)); } .plate { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } .plate-room { margin-block: 10px 12px; } }
 @media (max-width: 340px) { :root { --read: 17px; --label: 15px; --key: 40px; } }
 @media (max-height: 480px) and (min-width: 481px) { :root { --name: 600 21px/28px var(--display); --read: 17px; --label: 16px; --press: 44px; --key: 40px; } .plate { padding-bottom: 12px; } .plate-room { margin-block: 8px; } }
 
@@ -174,19 +182,20 @@ body { position: relative; overflow-x: clip; }
   .site.backs { --before: calc(var(--key) + 12px); }
   .plate .plate-title.plate-title { max-width: none; font: var(--name); }
   .plate .plate-head .plate-links { display: none; }
-  .plate .plate-head .plate-says { font-size: clamp(12.5px, calc((100vw - 2 * var(--gutter) - 2 * env(safe-area-inset-left, 0px) - 284px - var(--before, 0px) - var(--more, 0px)) / (var(--n, 40) * 0.5)), 15px); line-height: 19px; white-space: nowrap; }
+  .plate .plate-head .plate-says { font-size: clamp(12.5px, calc((100vw - 2 * var(--gutter) - 2 * env(safe-area-inset-left, 0px) - 316px - var(--before, 0px) - var(--more, 0px)) / (var(--n, 40) * 0.5)), 15px); line-height: 19px; white-space: nowrap; }
   .plate-after::before { content: ""; position: absolute; left: calc(133px + var(--before, 0px)); top: calc(50% - 6.5px); width: 13px; height: 13px; background: var(--ink3); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 2.5 5.5 5.5-5.5 5.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 }
 
-/* On the smallest of them the line about it has two lines, under a smaller name. */
-@media (max-height: 480px) and (min-width: 481px) and (max-width: 740px) {
-  .plate .plate-title.plate-title { font: 600 17px/20px var(--display); white-space: nowrap; }
-  .plate .plate-head .plate-says { font-size: 12.5px; line-height: 15px; white-space: normal; text-wrap: balance; }
+/* On a phone the line about it has two lines there, under a smaller name. A shorter one keeps their height, so that the name stays
+   where it is from step to step. */
+@media (max-height: 480px) and (min-width: 481px) and (max-width: 1000px) {
+  .plate .plate-title.plate-title { font: 600 17px/20px var(--display); font-size: min(17px, calc((100vw - 2 * max(var(--gutter), env(safe-area-inset-left, 0px)) - 284px - var(--before, 0px) - var(--more, 0px)) / var(--one, 8))); white-space: nowrap; }
+  .plate .plate-head .plate-says { min-height: 34px; font-size: 14px; line-height: 17px; white-space: normal; text-wrap: balance; }
 }
 
 /* Where the bar is wide enough, the button with the page's links stands in it too, before the search. */
 @media (max-height: 480px) and (min-width: 780px) {
-  .plate .plate-head.plate-head { --more: 90px; padding-right: var(--more); }
+  .plate .plate-head.plate-head { --more: 114px; padding-right: var(--more); }
   .plate .plate-head .plate-links { position: absolute; right: 0; top: calc((var(--bar) - var(--key)) / 2); display: flex; margin: 0; }
 }
 
@@ -202,6 +211,7 @@ body { position: relative; overflow-x: clip; }
 /* While the search is open the page's words are away; the sky stays. */
 .site, .words, .pads { transition: opacity 360ms var(--ease) 90ms; }
 :root[data-search] :is(.site, .words, .pads) { opacity: 0; transition-duration: 200ms; transition-delay: 0s; }
+:root[data-away] .words { opacity: 0; transition-duration: 200ms; transition-delay: 0s; }
 :root[data-search="found"] .words { opacity: 1; transition-duration: 360ms; }
 /* Out of it: the name that was picked is the page's title already, and the rest comes up around it. */
 :root[data-from="search"] .site { transition: none; }

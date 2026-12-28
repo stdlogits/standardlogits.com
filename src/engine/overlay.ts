@@ -3,7 +3,7 @@
 
 import type { Frame, Part, Word } from "./frame";
 
-interface Shown { el: HTMLElement; text: string; at: string; size: number; weight: number; tone: string; a: number; seen: number; display: boolean; song: boolean; opens: boolean; glass: boolean }
+interface Shown { el: HTMLElement; text: string; at: string; size: number; weight: number; tone: string; a: number; seen: number; display: boolean; song: boolean; opens: boolean; glass: boolean; below: boolean; mist: number }
 interface Pad { el: HTMLElement; at: string; name: string; to: string; seen: number; part: Part; round: number }
 
 export class Overlay {
@@ -27,7 +27,7 @@ export class Overlay {
     if (!s) {
       const el = document.createElement("span");
       el.className = "w"; this.wordsAt.append(el);
-      s = { el, text: "", at: "", size: 0, weight: 0, tone: "", a: -1, seen: 0, display: false, song: false, opens: false, glass: false };
+      s = { el, text: "", at: "", size: 0, weight: 0, tone: "", a: -1, seen: 0, display: false, song: false, opens: false, glass: false, below: false, mist: 1 };
       this.words.set(w.key, s);
     }
     const st = s.el.style;
@@ -37,6 +37,8 @@ export class Overlay {
     if (s.weight !== w.weight) { st.fontWeight = String(w.weight); s.weight = w.weight; }
     if (s.opens !== w.opens) { s.el.classList.toggle("opens", w.opens); s.opens = w.opens; }
     if (s.glass !== w.glass) { s.el.classList.toggle("on-glass", w.glass); s.glass = w.glass; }
+    if (s.below !== w.below) { s.el.classList.toggle("below", w.below); s.below = w.below; }
+    const mist = Math.round((w.mist ?? 1) * 50) / 50; if (s.mist !== mist) { st.setProperty("--mist", String(mist)); s.mist = mist; }
     if (s.display !== w.display || s.song !== w.song) { st.fontFamily = w.song ? "var(--song)" : w.display ? "var(--display)" : ""; if (s.song !== w.song) { if (w.song) s.el.lang = "zh-Hant"; else s.el.removeAttribute("lang"); } s.display = w.display; s.song = w.song; }
     const tone = w.was && w.way !== undefined && w.way < 1 ? (w.way <= 0 ? w.was : `${w.tone}|${w.was}|${Math.round(w.way * 20) * 5}`) : w.tone;
     if (s.tone !== tone) { const [to, from, k] = tone.split("|"); st.color = from ? `color-mix(in srgb, var(--${to}) ${k}%, var(--${from}))` : `var(--${to})`; s.tone = tone; }

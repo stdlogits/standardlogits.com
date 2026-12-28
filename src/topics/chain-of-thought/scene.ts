@@ -67,12 +67,12 @@ export default {
     };
     GIVEN.forEach((_, j) => {
       const k = INTO[j], c = given(j), on = lerp(ran[k], run, straight), dim = 1 - 0.55 * look * (1 - mine[k]); if (on < 0.004) return;
-      f.curve(...c, wire, { w: thick, t1: on, a: dim }); if (look > 0 && k === pick) f.curve(...c, C.ramp(D), { w: thick * 1.25, t1: trace, a: look * smooth(trace * 6) });
+      f.curve(...c, wire, { w: thick, t1: on, a: dim }); if (look > 0 && (k === pick || mine[k] > 0.02)) f.curve(...c, C.ramp(D), { w: thick * 1.25, t1: k === pick ? trace : 1, a: look * (k === pick ? smooth(trace * 6) : mine[k]) });
     });
     for (const k of [0, 1]) {
       const a = chip[k], b = chip[k + 1], on = ran[k + 1], v = 1 - smooth(straight * 3); if (on < 0.004 || v < 0.01) continue;
       const line: [number, number, number, number] = wide ? [a.x + a.w / 2 - 3, a.y, b.x - b.w / 2 + 3, b.y] : [a.x, a.y + a.h / 2 - 3, b.x, b.y - b.h / 2 + 3];
-      f.string(...line, blue(1 - 0.6 * look * (1 - mine[k + 1])), { w: thick, t1: on, a: v }); if (look > 0 && k + 1 === pick) f.string(...line, C.ramp(D), { w: thick * 1.25, t1: trace, a: look * smooth(trace * 6) * v });
+      f.string(...line, blue(1 - 0.6 * look * (1 - mine[k + 1])), { w: thick, t1: on, a: v }); if (look > 0 && (k + 1 === pick || mine[k + 1] > 0.02)) f.string(...line, C.ramp(D), { w: thick * 1.25, t1: k + 1 === pick ? trace : 1, a: look * (k + 1 === pick ? smooth(trace * 6) : mine[k + 1]) * v });
     }
 
     // What the problem says.
@@ -88,12 +88,12 @@ export default {
       if (u < 0.004 || r.w < 1) return;
       f.cell(r.x, r.y, r.w * g, r.h * g, k === 2 ? blend(blue(on), C.hand, wrong) : blue(on), { r: Math.min(size * 0.5, r.h / 2) * g, a: smooth(u * 3), id: `n${k}` });
       f.word(`n${k}`, q.says, r.x, r.y, { size, weight: 600, tone: on > 0.5 ? "paper" : "ink", a: smooth((u - 0.4) / 0.6) * (1 - smooth(straight * 4)) });
-      if (k === 2 && wrong > 0) f.word("two", "2", r.x, r.y, { size, weight: 600, tone: "ink", a: smooth((wrong - 0.6) / 0.4) * smooth((u - 0.4) / 0.6) });
+      if (k === 2 && wrong > 0) f.word("two", "2", r.x, r.y, { size, weight: 600, tone: "ink", a: smooth((wrong - 0.25) / 0.75) * smooth((u - 0.4) / 0.6) });
     });
 
     // Under the number: the step as it was written.
     const y = wide ? P.step[0].y + P.step[0].h / 2 + P.edge + 8 + s.big * 0.65 : P.step[2].y + P.step[2].h / 2 + P.edge + 8 + s.big * 0.65, spot = (k: number, tw: number) => clamp(P.step[wide ? k : 2].x, tw / 2, s.w - tw / 2);
-    STEPS.forEach((q, k) => { const a = k === pick ? look * smooth((trace - 0.5) / 0.5) : 0; if (a > 0) label(f, `sum${k}`, q.whole, spot(k, measure(q.whole, s.big, 600)), y + (1 - a) * 6, s, { strong: true, a }); });
+    STEPS.forEach((q, k) => { const a = look * s.to(`sum${k}`, k === pick && trace > 0.5 ? 1 : 0, 0.28); if (a > 0.004) label(f, `sum${k}`, q.whole, spot(k, measure(q.whole, s.big, 600)), y + (1 - a) * 6, s, { strong: true, a }); });
 
     // Somebody reads along: the step that is read is larger.
     if (read > 0) {

@@ -18,6 +18,12 @@ export interface ModelPlan {
 }
 /** How far the layers move over when they stand without the words and the next word: half of what is free on their right. */
 export const over = (p: ModelPlan, w: number) => (p.wide ? (w - p.layers[LAYERS - 1].x - p.layers[LAYERS - 1].w / 2) / 2 : 0);
+/** On a phone the sentence stands in one row at the top; on the smallest phones that takes letters one px smaller than the page's. */
+export function wordRow(words: string[], w: number, h: number) {
+  const { big, small } = sizes(w, h), own = (q: number) => words.reduce((a, t) => a + measure(t.trim(), q), 0), room = (q: number) => (w - own(q) - 7 * q * 0.3) / 16 / q, size = fitting([big, small, small - 1], (q) => room(q) > (q === big ? 0.5 : 0.26)), pad = size * clamp(room(size), 0.2, 0.62);
+  const ws = words.map((t) => measure(t.trim(), size) + 2 * pad), g = Math.min(size * 0.42, (w - ws.reduce((a, b) => a + b, 0)) / 7), all = ws.reduce((a, b) => a + b, 0) + 7 * g; let x = (w - all) / 2;
+  return { size, at: ws.map((q): Rect => { const r = { x: x + q / 2, y: size, w: q, h: size * Math.min(1.95, 1.27 + (1.55 * pad) / size) }; x += q + g; return r; }) };
+}
 export function modelPlan(w: number, h: number, wide: boolean): ModelPlan {
   const words: Rect[] = [], { big, small } = sizes(w, h);
   /** The layers from a to b, and with layer 15 open. */
@@ -30,14 +36,10 @@ export function modelPlan(w: number, h: number, wide: boolean): ModelPlan {
     const room = h - small * 0.6 - big * 2.2, step = Math.min(size * 2.35, (room - size * 1.2) / 8), tall = step * 8 + size * 1.2, mid = big * 2.2 + room / 2;
     WORDS.forEach((_, i) => words.push({ x: cw - wides[i] / 2, y: mid + (i - 3.5) * step, w: wides[i], h: Math.min(size * 1.95, step * 0.88) }));
     const a = cw + away, b = w - nw - away * 0.8;
-    return { wide, size, words, next: { x: w - nw / 2, y: words[7].y, w: nw, h: size * 1.95 }, ...hang(a, b, mid, tall, (b - a) * 0.52) };
+    return { wide, size, words, next: { x: w - nw / 2, y: words[7].y, w: nw, h: size * 1.95 }, ...hang(a, b, mid, tall, (b - a) * 0.68) };
   }
   // On a phone the model stands up: words at the top, layers downward, the next word at the foot of the last one's line.
-  // All eight stand in one row; on the smallest phones that takes letters one px smaller than the page's.
-  const own = (q: number) => WORDS.reduce((a, t) => a + measure(t.trim(), q), 0), room = (q: number) => (w - own(q) - 7 * q * 0.3) / 16 / q, size = fitting([big, small, small - 1], (q) => room(q) > (q === big ? 0.5 : 0.26)), pad = size * clamp(room(size), 0.2, 0.62);
-  const ws = WORDS.map((t) => measure(t.trim(), size) + 2 * pad), g = Math.min(size * 0.42, (w - ws.reduce((a, b) => a + b, 0)) / 7), all = ws.reduce((a, b) => a + b, 0) + 7 * g;
-  let x = (w - all) / 2;
-  WORDS.forEach((_, i) => { words.push({ x: x + ws[i] / 2, y: size, w: ws[i], h: size * Math.min(1.95, 1.27 + (1.55 * pad) / size) }); x += ws[i] + g; });
+  const { size, at } = wordRow(WORDS, w, h); words.push(...at);
   const ns = big, nw = measure("night 97%", ns, 600) + ns * 2.1, a = size * 3.6, b = h - ns * 1.95 - small * 1.6;
-  return { wide, size, words, next: { x: Math.min(words[7].x, w - nw / 2), y: h - ns * 0.98, w: nw, h: ns * 1.95 }, ...hang(a, b, w / 2, w * 1.03, (b - a) * 0.54) };
+  return { wide, size, words, next: { x: Math.min(words[7].x, w - nw / 2), y: h - ns * 0.98, w: nw, h: ns * 1.95 }, ...hang(a, b, w / 2, w * 1.03, (b - a) * 0.63) };
 }

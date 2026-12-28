@@ -32,6 +32,6 @@ export default {
     { title: "Sanity Checks for Sparse Autoencoders: Do SAEs Beat Random Baselines?", href: "https://arxiv.org/abs/2602.14111", by: "Korznikov et al.", year: 2026 },
     { title: "Interpretability Team Priorities Update", href: "https://transformer-circuits.pub/2026/priorities-update/index.html", by: "Lindsey, Anthropic", year: 2026 },
   ],
-  near: ["neuron", "attention-neurons", "circuit", "attribution-graph", "superposition", "privileged-basis"],
+  near: ["neuron", "attention-neurons", "circuit", "superposition", "privileged-basis"],
   scene: () => import("./scene"),
 } satisfies Topic;

@@ -38,7 +38,7 @@ export function agents(f: Frame, s: Play, made: number, open: number) {
   const poems: { j: number; text: string; head: number; step: number; a: number }[] = [], calm = s.step === 1 && made > 0.96;
   s.state.since ??= 0; if (calm && !s.still) { s.state.since += s.dt; s.moving = true; } else if (s.step !== 1 && open === 0 && made < 0.5) s.state.since = 0;
   const now = s.still ? LONG * 0.8 : (s.state.since as number), whole = (j: number) => roads[j].reduce((n, r) => n + r.long, 0);
-  for (let n = Math.max(0, Math.floor((now - LONG) / EACH)); n * EACH < now; n += 1) { const u = (now - n * EACH) / LONG; if (u > 0 && u < 1) { const j = WAYS[n % 8], text = PHRASES[n % PHRASES.length]; poems.push({ j, text, step: Z * 1.16, head: lerp(0, whole(j) + text.length * Zlast * 1.2, lerp(u, smooth(u), 0.35)), a: 1 - smooth(open / 0.12) }); } }
+  for (let n = Math.max(0, Math.floor((now - LONG) / EACH)); n * EACH < now; n += 1) { const u = (now - n * EACH) / LONG; if (u > 0 && u < 1) { const j = WAYS[n % 8], text = PHRASES[n % PHRASES.length]; poems.push({ j, text, step: Z * 1.16, head: lerp(0, whole(j) + text.length * Zlast * 1.2, lerp(u, smooth(u), 0.35)), a: (1 - smooth(open / 0.12)) * smooth((made - 0.55) / 0.35) }); } }
   // ---- the silk ----
   const grown = clamp((made - 0.32) / 0.65), away = smooth(clamp(open / 0.5)), reach = [[0, 0.34], [0.3, 0.64], [0.6, 1]];
   const string = (r: Road, k: number, before: number, wide_: number, yarn: number, poem?: (typeof poems)[number], size = Z) => {

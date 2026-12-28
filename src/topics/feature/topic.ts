@@ -15,10 +15,10 @@ export default {
   ],
   symbols: [
     { tex: "x_{\\text{after}} = x + a \\, \\part{arrow}{d}", says: "the neuron adds its output vector d times its activation a" },
-    { tex: "a_{\\text{Dallas}} = 13.5 \\; \\; a_{\\text{Seattle}} = -0.6", says: "the neuron’s activation on two of the cities" },
+    { tex: "a_{\\text{Dallas}} = 13.5 \\quad a_{\\text{Seattle}} = -0.6", says: "the neuron’s activation on two of the cities" },
     null,
     { tex: "x \\approx \\sum_i a_i \\, d_i", says: "the residual stream approximated as a sum of feature vectors" },
-    { tex: "z = \\text{ReLU}(W x + b) \\; \\; \\hat{x} = V z", says: "a sparse autoencoder: a second model that reconstructs x from sparse features z" },
+    { tex: "z = \\text{ReLU}(W x + b) \\quad \\hat{x} = V z", says: "a sparse autoencoder: a second model that reconstructs x from sparse features z" },
   ],
   sources: [
     { title: "Efficient Estimation of Word Representations in Vector Space", href: "https://arxiv.org/abs/1301.3781", by: "Mikolov et al.", year: 2013 },

@@ -5,3 +5,7 @@
 /sparse-autoencoder /feature 301
 /natural-language-autoencoder /automatic-labels 301
 /parameter-decomposition /atomistic-interpretability 301
+/attribution-graph /circuit 301
+/mixed-neurons /superposition 301
+/gated-deltanet /linear-attention 301
+/induction-head /attention 301

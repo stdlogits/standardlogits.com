@@ -39,8 +39,8 @@ const RANK = order(38254);
 function plan(s: Play) {
   const { w, h, wide, big } = s, e2 = s.e(2);
   // The two requests, one over the other, and the model that gets them beside them or under them.
-  const ems = ASK.map((t) => Math.max(...t.map((q) => measure(q, 1)))), pad = 1.15, lead = 1.5, H0 = wide ? Math.min(h * 0.66, w * 0.26, 240) : Math.min(h * 0.4, w * 0.5, 190), g0 = clamp(h * 0.06, 12, 34);
-  const z = fitting([s.word, s.big, s.small], (q) => (Math.max(...ems) + 2 * pad) * q <= (wide ? w * 0.5 : w) && 2 * (2 * lead + 1.7) * q + g0 + (wide ? 0 : H0 + 40) < h), bw = (Math.max(...ems) + 2 * pad) * z, bh = (2 * lead + 1.7) * z, gapx = clamp(w * 0.16, 60, 210), x0 = wide ? (w - bw - gapx - H0 * 0.96) / 2 : (w - bw) / 2, hop = clamp((h - 2 * bh - g0 - H0) * 0.6, 30, 80), y0 = wide ? (h - 2 * bh - g0) / 2 : (h - 2 * bh - g0 - hop - H0) / 2;
+  const ems = ASK.map((t) => Math.max(...t.map((q) => measure(q, 1)))), pad = 1.15, lead = 1.5, HX = wide ? Math.min(h * 0.66, w * 0.26, 240) : Math.min(h * 0.4, w * 0.5, 190), g0 = clamp(h * 0.06, 12, 34);
+  const z = fitting([s.word, s.big, s.small], (q) => (Math.max(...ems) + 2 * pad) * q <= (wide ? w * 0.5 : w) && 2 * (2 * lead + 1.7) * q + g0 + (wide ? 0 : HX + 40) < h), bw = (Math.max(...ems) + 2 * pad) * z, bh = (2 * lead + 1.7) * z, H0 = wide ? HX : clamp(h - 2 * bh - g0 - 54, 80, HX), gapx = clamp(w * 0.16, 60, 210), x0 = wide ? (w - bw - gapx - H0 * 0.96) / 2 : (w - bw) / 2, hop = clamp((h - 2 * bh - g0 - H0) * 0.6, 30, 80), y0 = wide ? (h - 2 * bh - g0) / 2 : (h - 2 * bh - g0 - hop - H0) / 2;
   const ask: Rect[] = [0, 1].map((k) => ({ x: x0 + bw / 2, y: y0 + bh / 2 + k * (bh + g0), w: bw, h: bh })), bot = wide ? { x: w - x0 - H0 * 0.48, base: h / 2 + H0 / 2, H: H0 } : { x: w / 2, base: y0 + 2 * bh + g0 + hop + H0, H: H0 };
   // The sketch, and the names below it.
   const name = big * 1.7, H = h - name, dot = clamp(Math.sqrt((w / 2) * H) * 0.034, 8, 18);
@@ -68,7 +68,7 @@ export default {
       const q = SKETCH[K][side][k], seat = SEAT[K][side][k], to = P.at(side, seat), stand = (p: [number, number]) => ({ x: w / 2 + p[0] * (w - P.dot) * 0.5, y: P.dot / 2 + (0.5 + p[1] * 0.5) * (P.H - P.dot) }), home = stand(q), first = stand(SKETCH[K][side][0]), a = P.ask[side], from = { x: lerp(a.x, first.x, shrink), y: lerp(a.y, first.y, shrink) };
       const late = hash(k * 5 + side), out = k ? flow(lin(p1, 0.17 + 0.07 * late, 0.6 + 0.3 * late)) : 1, go = flow(lin(p2, 0.02 + (seat / N) * 0.22, 0.4 + (seat / N) * 0.22));
       if (k && out <= 0) continue;
-      const on = lerp(1, smooth(lit[side] - RANK[seat]), lined), x = lerp(lerp(from.x, home.x, out), to.x, go), y = lerp(lerp(from.y, home.y, out), to.y, go), d = lerp(P.dot * (k ? smooth(out * 6) : 1), P.size, go) * lerp(0.42, 1, on), empty = side ? 1 - smooth(go * 1.6) : 0, c = blend(blend(C.rest, blue, on), C.no, empty);
+      const on = lerp(1, s.to(`on${side}-${seat}`, lit[side] - RANK[seat] > 0.5 ? 1 : 0, 0.2), lined), x = lerp(lerp(from.x, home.x, out), to.x, go), y = lerp(lerp(from.y, home.y, out), to.y, go), d = lerp(P.dot * (k ? smooth(out * 6) : 1), P.size, go) * lerp(0.42, 1, on), empty = side ? 1 - smooth(go * 1.6) : 0, c = blend(blend(C.rest, blue, on), C.no, empty);
       if (k) f.neuron(x, y, d, c);
       else {
         const bw = lerp(a.w, d, shrink), bh = lerp(a.h, d, shrink);

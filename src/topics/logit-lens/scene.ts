@@ -19,7 +19,7 @@ export default {
     lastStep(f, s, P, { from: left });
     // The reading changes with the ring; on its way past other layers nothing is written.
     const said = swap(s, "said", Math.abs(pos - goal) < 0.6 || s.step === 3 ? now : goal), words = top.logit[said.now];
-    answers(f, s, P, { key: "low", v: "low", name: "logit lens", words, a: smooth(come * 4 - 3), said: said.a * (s.step === 3 ? 1 : 1 - smooth((Math.abs(pos - goal) - 0.2) / 2)) });
+    answers(f, s, P, { key: "low", v: "low", name: "logit lens", words, a: smooth(come * 4 - 3), said: said.a * (s.step === 3 || said.now !== goal ? 1 : 1 - smooth((Math.abs(pos - goal) - 0.2) / 2)) });
     answers(f, s, P, { key: "top", v: "top", name: "the model", words: next, a: smooth(come * 4 - 3) * (1 - smooth(p1 * 2.4)) });
 
     const m = P.text.mark, mid = midAt(P, pos), long = P.long + 8, r = ringAt(P, pos), a = (P.u0 + r) / 2, b = (r + P.end) / 2, A = put(P, a, P.top), B = put(P, b, P.top), Q = put(P, mid, P.low), R = put(P, r, P.top), L = put(P, P.end + 3.5, s.step ? P.low : (P.top + P.low) / 2), la = r - P.u0 - P.gap / 2, lb = P.end - r - P.gap / 2;

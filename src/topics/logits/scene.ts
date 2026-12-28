@@ -84,7 +84,7 @@ export default {
       marks.slice(-60).forEach((m) => f.dot(left + clamp(m * W, 3, W - 3), barY + barH / 2 + over * 2.2, clamp(over * 0.7, 4, 6), C.ink, here * 0.7));
       for (const [c, d] of [[C.paper, 5], [C.ink, 0]] as const) f.cell(nx, barY - barH * 0.29 - over * 0.75, thick + d, barH * 0.42 + over * 1.5 + d, c, { r: (thick + d) / 2, a: here });
       const hw = measure(drawn, fs, 600) / 2, hx = clamp(nx, left + hw, left + W - hw);
-      f.word("hit", drawn, hx, hitY, { size: fs, weight: 600, tone: "ink", a: smooth(lin(since, 1.25, 1.42)) * (1 - smooth(fly * 14)) * here });
+      f.word("hit", drawn, hx, hitY, { size: fs, weight: 600, tone: "ink", a: smooth(lin(since, 1.25, 1.42)) * (1 - smooth(fly * 5)) * here });
       const write = (word: string, k: number, a: number) => {
         const z = fitting([size, fs, s.small], (k) => measure(word, k, 600) + 2 * SLOT.pad * size < s.w - slotX), w = measure(word, z, 600) + 2 * SLOT.pad * size, g = flow(k), known = word !== OTHER, x = lerp(hx, slotX + w / 2, smooth(k / 0.75)), y = lerp(hitY, lineAt(NEXT), smooth(lin(k, 0.4, 1))), m = lerp(fs / z, 1, g);
         f.of("next", () => f.box(x, y, w * m, SLOT.tall * size * m, size * SLOT.r * m, known ? cyan : dim, a)); f.word("next", word, x, y, { size: z * m, weight: 600, tone: known ? "paper" : "ink", a });

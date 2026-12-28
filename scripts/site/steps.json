@@ -4,8 +4,6 @@
   "residual-stream": 1,
   "layer": 3,
   "steering-vector": 2,
-  "induction-head": 2,
-  "attribution-graph": 2,
   "privileged-basis": 3,
   "daughter": 2,
   "lens": 3,

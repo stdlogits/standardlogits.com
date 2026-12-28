@@ -12,7 +12,7 @@ const root = resolve(fileURLToPath(import.meta.url), "../../..");
 const at = (path) => resolve(root, path);
 const SITE = "https://standardlogits.com";
 
-const { render, App, topics, GROUPS } = await import(pathToFileURL(at(".ssr/server.js")).href);
+const { render, App, texts, topics, GROUPS } = await import(pathToFileURL(at(".ssr/server.js")).href);
 const shell = await readFile(at("dist/index.html"), "utf8");
 for (const mark of ["<!--ssr-head-->", "<!--ssr-body-->"]) if (!shell.includes(mark)) throw new Error(`dist/index.html lost its ${mark}`);
 const manifest = JSON.parse(await readFile(at("dist/.vite/manifest.json"), "utf8")), assets = await readdir(at("dist/assets"));
@@ -87,14 +87,16 @@ async function head(page) {
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:image:alt" content="${esc(alt)}" />`,
     ...loads(page),
+    // The page's paragraphs, for the browser to go on from what it was sent.
+    ...(texts[page.file] ? [`<script type="application/json" id="texts">${JSON.stringify({ [page.file]: texts[page.file] }).replace(/</g, "\\u003c")}</script>`] : []),
     `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": page.graph }).replace(/</g, "\\u003c")}</script>`,
   ].join("\n    ");
 }
 
 // ---------- the pages
 
-/** Every topic as a link: for readers without script, who can't open the search. */
-const INDEX = `<noscript><nav aria-label="All topics">${GROUPS.map((g) => `<h2>${esc(g.title)}</h2><ul>${topics.filter((t) => t.group === g.id).map((t) => `<li><a href="/${t.slug}">${esc(t.title)}</a>: ${esc(t.says)}</li>`).join("")}</ul>`).join("")}</nav></noscript>`;
+/** Every topic as a link: for readers without script, who can't open the search. They read a page's paragraphs one under the other. */
+const INDEX = `<noscript><style>.told, .told .step, .told h2 { position: static !important; width: auto !important; height: auto !important; max-width: 40em; max-height: none !important; mask: none !important; clip: auto !important; clip-path: none !important; white-space: normal !important; opacity: 1 !important; visibility: visible !important; } .told h2 { margin: 1.4em 0 0.4em !important; } .plate { height: auto !important; min-height: 0 !important; overflow: visible !important; } .explain, .plate-foot { display: none !important; }</style><nav aria-label="All topics">${GROUPS.map((g) => `<h2>${esc(g.title)}</h2><ul>${topics.filter((t) => t.group === g.id).map((t) => `<li><a href="/${t.slug}">${esc(t.title)}</a>: ${esc(t.says)}</li>`).join("")}</ul>`).join("")}</nav></noscript>`;
 
 /** The page's own icon in place of the home page's (scripts/site/icons.mjs). */
 async function marked(html, file) {

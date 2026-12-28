@@ -4,15 +4,15 @@ import { chips, lineup, rowPlan } from "../../engine/kit";
 import { clamp, fitting, lerp, smooth } from "../../engine/maths";
 import { measure } from "../../engine/measure";
 import type { Scene } from "../../engine/play";
+import { LOW, poles } from "./poles";
 
 const N = data as { layer: number; n: number; name: string; short: string; act: number[] }[];
-const BOTH = [{ value: "ny", label: "We flew to New York", at: 2.63 }, { value: "smile", label: "a smiling child", at: -2.27 }];
 
 export default {
-  secs: [0, 1.3, 1.1, 1.2],
-  controls: [{ kind: "choice", id: "both", label: "What it reads", from: 3, value: "ny", options: BOTH.map(({ value, label }) => ({ value, label })) }],
+  secs: [0, 1.3, 1.1, 1.5, 1.5, 1.2],
+  controls: [{ kind: "slider", id: "gate", label: "Gate", min: -6, max: 2.75, step: 0.05, value: LOW, show: (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`, from: 3, until: 3 }],
   draw(f, s) {
-    const C = s.C, wide = s.wide, T = s.tall, more = s.e(1), night = s.e(2), ends = s.e(3), keep = 1 - smooth(s.p(3) / 0.4);
+    const C = s.C, wide = s.wide, T = s.tall, more = s.e(1), night = s.e(2), ends = s.e(3), keep = 1 - smooth(s.p(3) / 0.3);
     // Words along one side, neurons along the other: a light where they meet. The first neuron has the picture to itself, as
     // large as the row allows; then it makes room for the others.
     const head = wide ? 0 : s.small * 2.4, big0 = s.word, tag = wide ? Math.max(...N.map((n) => measure(n.name, s.big, 600))) + s.big * 1.6 : 0, end = measure("night", s.big, 600), set = fitting([s.big, s.small], (q) => s.h > q * 15 && rowPlan(WORDS, 0, 0, { size: q }).w < s.w - tag - end - q * 2.6), right = end + set * 2.6;
@@ -25,14 +25,11 @@ export default {
       return j || more >= 1 ? q : wide ? { x: at[i].x, y: lerp(one.at[i].y - one.size * 1.7 - D0 * 0.5, q.y, more) } : { x: lerp(one.edge + 26 * T + D0 / 2, q.x, more), y: at[i].y };
     };
     chips(f, s, WORDS, at, { size, lit: (i) => s.to(`w${i}`, (s.step === 0 && i === 1) || (s.step === 2 && i === 7) ? 1 : 0, 0.4), depth: () => (s.step === 2 ? 18 / 23 : 2 / 23), a: () => keep });
-    // One neuron, two ends: the first one goes to the middle and shows them.
-    const pick = BOTH.find((b) => b.value === s.state.both) ?? BOTH[0], v2 = s.to("both", ends > 0.55 ? pick.at / 2.8 : 0, 0.7), cx = s.w / 2, cy = s.h * 0.42, half = Math.min(s.w * 0.36, 520), big = clamp(s.h * 0.24, 60, 170), a2 = smooth((s.p(3) - 0.5) / 0.5);
-    if (ends > 0.01) { f.string(cx - half, cy, cx + half, cy, C.rest, { w: 3, a: a2 }); f.under(() => f.box(cx, cy, 3, 30, 1.5, C.ink3, a2)); }
     N.forEach((n, j) => {
       const first = j === 0, focus = first ? 1 : lerp(1, j === 4 ? 1 : 0.2, night), depth = n.layer / 23, near = s.at(`n${j}`), top = Math.max(...n.act), show = first ? 1 : smooth(clamp(s.p(1) * 1.9 - j * 0.2)), vis = first ? lerp(1, 0.2, night) : show * focus;
       WORDS.forEach((_, i) => {
-        const at = place(j, i), D = first ? lerp(D0, D1, more) : D1, v = clamp(n.act[i] / top), rise = first ? (s.still ? 1 : smooth((s.t - 0.35 - i * 0.05) / 0.5)) : smooth(clamp(s.p(1) * 2.6 - j * 0.22 - i * 0.12)), k = v * rise, mine = first && i === 1;
-        if (mine) { const m = Math.abs(v2), e = ends; f.of("one", () => f.neuron(lerp(at.x, cx + v2 * half, e), lerp(at.y, cy, e), lerp(D * lerp(0.34, 1, Math.sqrt(k)), big * lerp(0.4, 1, m), e), C.lit(depth, lerp(k, m, e)), lerp(vis, 1, e), v2 < -0.04 ? Math.max(3, big * 0.045) : 0)); return; }
+        const at = place(j, i), D = first ? lerp(D0, D1, more) : D1, v = clamp(n.act[i] / top), rise = first ? (s.still ? 1 : smooth((s.t - 0.35 - i * 0.05) / 0.5)) : smooth(clamp(s.p(1) * 2.6 - j * 0.22 - i * 0.12)), k = v * rise;
+        if (j === 4 && i === 7 && ends > 0.004) return; // it has gone on to the curve
         f.of(`r${j}`, () => f.neuron(at.x, at.y, D * lerp(0.34, 1, Math.sqrt(k)) * (first ? 1 : show), C.lit(depth, k), vis * keep));
       });
       const e = place(j, 0), name = { size: wide ? s.big : s.w < 300 ? s.small - 1 : s.small, weight: 600, tone: (near > 0.5 || (first ? 1 - night : focus) > 0.6 ? "ink" : "ink3") as "ink" | "ink3", a: show * keep };
@@ -45,15 +42,7 @@ export default {
     });
     // The word it is about to make the model say.
     if (night > 0 && wide) { const a = place(4, 7), size = s.big, x = left + tag + long + right; f.string(a.x, a.y, x - measure("night", size, 600) - 10, a.y, C.ramp(18 / 23), { w: 4, a: keep, t1: night }); f.word("night", "night", x, a.y, { size, weight: 600, align: 1, tone: "ink", a: keep * smooth((s.p(2) - 0.6) / 0.4) }); }
-    if (ends > 0.01) {
-      const y = cy + big * 0.5 + s.big * 1.5, size = s.big;
-      // Each word stands where the neuron goes for it.
-      const to = (at: number) => cx + (at / 2.8) * half;
-      f.word("neg", "smiling", to(BOTH[1].at), y, { size, weight: 600, tone: v2 < -0.1 ? "ink" : "ink3", a: a2 }); f.word("pos", "New York", to(BOTH[0].at), y, { size, weight: 600, tone: v2 > 0.1 ? "ink" : "ink3", a: a2 });
-      if (s.p(3) > 0.9) {
-        for (const [q, text] of [[BOTH[1], "smiling"], [BOTH[0], "New York"]] as const) { const tw = measure(text, size, 600); f.part({ id: q.value, x: to(q.at), y, w: tw + 24, h: Math.max(44, size * 1.9), round: 12, name: `Read “${q.label}”`, press: () => { s.state.both = q.value; s.dial("both", q.value); }, on: pick === q }); }
-        f.part({ id: "ends", x: to(pick.at), y: cy, w: big, h: big, round: big / 2, name: "New York and smiling", note: "Neuron 4096 of layer 2. Most neurons use the two signs for unrelated concepts.", href: "https://neuron-lens.com/qwen3.5-2b/L2/n4096" });
-      }
-    }
+    // One neuron on its own: how its activation comes about.
+    if (ends > 0.004) { const q = place(4, 7); poles(f, s, { curve: ends, line: s.p(3), field: s.e(4), sides: s.p(5), from: { x: q.x, y: q.y, d: D1, c: C.lit(N[4].layer / 23, 1), a: smooth(clamp(s.p(1) * 1.9 - 0.8)) } }); }
   },
 } satisfies Scene;

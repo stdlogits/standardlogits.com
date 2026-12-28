@@ -24,8 +24,8 @@ const mix = (a: Rect, b: Rect, u: number): Rect => ({ x: lerp(a.x, b.x, u), y: l
 function plan(s: Play) {
   const { w, h, wide, big } = s, chip = (t: string, z: number) => measure(t, z, 600) + z * 1.24, names = KINDS.map((k) => k.name), rw = measure("Router", big, 600) + big * 1.6;
   if (wide) {
-    const size = fitting([s.word, big, s.small], (q) => 4 * q * 1.95 + 3 * 12 <= h), ch = size * 1.95, fh = h - 4, fw = h >= 330 ? fh : Math.min(w * 0.52, h * 1.8), high = fh - (Math.min(fw, fh) / 8) * OFF;
-    const kp = Math.min((high - ch) / 3, size * 3.4), column = (list: string[]) => list.map((t, j): Rect => { const q = chip(t, size); return { x: q / 2, y: h / 2 + (j - 1.5) * kp, w: q, h: ch }; }), kinds = column(names), words = column(WORDS), cw = Math.max(...kinds.map((r) => r.w)), left = w - fw;
+    const size = fitting([s.word, big, s.small], (q) => 4 * q * 1.95 + 3 * 12 <= h), ch = size * 1.95, cw = Math.max(...names.map((t) => chip(t, size))), free = w - cw - rw - 76, fh = h >= 330 ? Math.min(h - 4, free) : h - 4, fw = h >= 330 ? fh : Math.min(w * 0.52, h * 1.8, free), high = fh - (Math.min(fw, fh) / 8) * OFF;
+    const kp = Math.min((high - ch) / 3, size * 3.4), column = (list: string[]) => list.map((t, j): Rect => { const q = chip(t, size); return { x: q / 2, y: h / 2 + (j - 1.5) * kp, w: q, h: ch }; }), kinds = column(names), words = column(WORDS), left = w - fw;
     const router = { x: cw + (left - cw - rw) * 0.36 + rw / 2, y: h / 2, w: rw, h: high };
     // Close up: the word, the router and the nine, as large as the room lets them be.
     const q = chip("owl", size), pitch = Math.min((h - 8) / 3.05, w * 0.115), side = 3 * pitch, go = clamp((w * 0.88 - q - rw - side) / 2, 50, 300), x0 = (w - q - rw - side - 2 * go) / 2;
@@ -73,15 +73,17 @@ export default {
     const px1 = F.w / 8, py1 = F.h / 8, px = Z.pitch * (px1 / Z.pitch) ** zoom, py = Z.pitch * (py1 / Z.pitch) ** zoom, end = seat(F, MID), ax = lerp(Z.x, end.x, (Z.pitch - px) / (Z.pitch - px1)), ay = lerp(Z.y, end.y, (Z.pitch - py) / (Z.pitch - py1));
     const spot = (e: number) => ({ x: ax + ((e % 8) - MC) * px, y: ay + (Math.floor(e / 8) - MR) * py });
     // What comes into the room is there once it is wholly in it.
-    const inside = (q: { x: number; y: number }, bx: number, by: number, y0 = 0) => smooth(Math.min(q.x / bx, (s.w - q.x) / bx, (q.y - y0) / by, (s.h - q.y) / by) * 1.4 + 0.3), seen = (e: number) => (close9(e) || zoom >= 1 ? 1 : smooth(zoom * 5) * inside(spot(e), px, py));
+    const inside = (q: { x: number; y: number }, bx: number, by: number, y0 = 0, sx = 0, sy = 0) => smooth(Math.min((q.x + sx) / bx, (s.w + sx - q.x) / bx, (q.y + sy - y0) / by, (s.h + sy - q.y) / by) * 1.4 + 0.3), last = wide ? P.router.x + P.router.w / 2 : P.router.y + P.router.h / 2, air = Math.min(((wide ? F.x - F.w / 2 : F.y - F.h / 2) - last) * 0.75, 70), past = wide ? R.x + R.w / 2 + air : R.y + R.h / 2 + air; // beside the router there is always room for what leaves it
+    const clears = (q: { x: number; y: number }) => smooth((wide ? (q.x - past) / px : (q.y - past) / py) * 1.4 + 0.3), seen = (e: number) => (close9(e) || zoom >= 1 ? 1 : smooth(zoom * 5) * Math.min(inside(spot(e), px, py), clears(spot(e))));
 
     // From the router to the experts it picks, each stream as wide as its share. They leave it side by side, and go to their experts between and behind the others, so that none lies on another.
-    const S = place(deep < 0 ? 0 : deep), v0 = wide ? S.y : S.x, along = (q: { x: number; y: number }) => (wide ? q.x : q.y), across = (q: { x: number; y: number }) => (wide ? q.y : q.x), leave = along(R) + (wide ? R.w : R.h) / 2 - 10, edge0 = wide ? ax + (0 - MC - 0.5) * px : ay + (0 - MR - 0.5) * py, edge1 = wide ? Z.x - 1.5 * px : Z.y - 1.5 * py;
+    if (deep >= 0) st.source = deep;
+    const S = place(st.source ?? 0), v0 = wide ? S.y : S.x, along = (q: { x: number; y: number }) => (wide ? q.x : q.y), across = (q: { x: number; y: number }) => (wide ? q.y : q.x), leave = along(R) + (wide ? R.w : R.h) / 2 - 10, near9 = wide ? MC : MR, edge = (c: number) => (wide ? ax + (c - near9 - 0.5) * px : ay + (c - near9 - 0.5) * py);
     if (s.step < 2 && p2 <= 0) s.set("from", v0);
-    const at0 = s.to("from", v0, 0.3), gate = lerp(edge1, edge0, smooth(zoom * 3 - 2)), size1 = (q: number) => lerp(big0, clamp(q * clamp(cell * 0.85, 30, 62), 1.6, 8), zoom);
+    const at0 = s.to("from", v0, 0.3), gate = Array.from({ length: Math.max(0, near9 - 1) }, (_, i) => near9 - 2 - i).reduce((g, c) => lerp(g, edge(c), seen(wide ? MR * 8 + c : c * 8 + MC)), edge(near9 - 1)), /* they turn before the first column that is there */ size1 = (q: number) => lerp(big0, clamp(q * clamp(cell * 0.85, 30, 62), 1.6, 8), zoom);
     const sent1 = Array.from({ length: 64 }, (_, e) => {
       const k = deep < 0 ? -1 : deep > 3 ? (KINDS[deep - 4].e === e ? 0 : -1) : TOP[HERE][deep].indexOf(e), late = (s.step === 0 || p1 < 0.8) && !close9(e), v = k < 0 || late ? 0 : deep > 3 ? 0.08 : SHARE[deep][k];
-      return { e, run: s.to(`run${e}`, v ? 1 : 0, v ? 0.45 : 0.22), w: size1(s.to(`q${e}`, v, 0.3)), to: spot(e) };
+      return { e, goes: v > 0, run: s.to(`run${e}`, v ? 1 : 0, v ? 0.45 : 0.22), w: size1(s.to(`q${e}`, v, 0.3)), to: spot(e) };
     });
     const go1 = sent1.filter((q) => q.run > 0.01).sort((a, b) => across(a.to) - across(b.to) || along(b.to) - along(a.to)), gap1 = lerp(5, 2.4, zoom), sum1 = go1.reduce((a, q) => a + q.w + gap1, -gap1); let v1 = at0 - sum1 / 2;
     for (const q of go1) {
@@ -90,7 +92,7 @@ export default {
       if (wide) f.curve(leave, y0, m, y0, m, y1, u1, y1, hue, { ...look, t1: clamp(left / first) }); else f.curve(y0, leave, y0, m, y1, m, y1, u1, hue, { ...look, t1: clamp(left / first) });
       if (left > first && second > 1) { const u = lerp(u1, along(q.to), clamp((left - first) / second)); if (wide) f.string(u1 - 0.5, y1, u, y1, hue, { ...look, run: first }); else f.string(y1, u1 - 0.5, y1, u, hue, { ...look, run: first }); }
     }
-    const on = sent1.map((q) => smooth((q.run - 0.84) / 0.16));
+    const on = sent1.map((q, e) => s.to(`lit${e}`, q.goes && q.run > 0.9 ? 1 : 0, 0.2));
 
     // The router stands over the strings that go through it.
     if (here > 0) {
@@ -104,7 +106,7 @@ export default {
     const H = home(HERE), kx = fw / F.w, ky = fh / F.h, zx = Math.exp(Math.log(kx) * out), zy = Math.exp(Math.log(ky) * out), cx = (H.x - F.x * kx) / (1 - kx), cy = (H.y - F.y * ky) / (1 - ky), B8: Rect = { x: cx + (F.x - cx) * zx, y: cy + (F.y - cy) * zy, w: F.w * zx, h: F.h * zy };
     const show = (st.show ??= Array(LAYERS).fill(word)) as number[], since = s.t - (st.since ?? 0);
     if (st.said !== word) { st.said = word; st.since = s.t; }
-    const said = smooth((turn - 0.72) / 0.28) * (1 - smooth(p4 * 6));
+    const said = smooth((turn - 0.72) / 0.28) * (1 - smooth(p4 * 6)), band = smooth((out - 0.6) / 0.4); // the band in which the other layers fade at the edge of the room moves out toward the end, so that at rest all are there in full
     for (let l = 0; l < LAYERS; l += 1) {
       if (since > 0.06 + l * 0.03 || s.still || p4 <= 0) show[l] = word;
       const own = l === HERE, close = own ? 1 : smooth((out - 0.12) / 0.3), H0 = home(l);
@@ -113,7 +115,8 @@ export default {
       for (let e = 0; e < 64; e += 1) {
         let v = own ? on[e] * (1 - smooth(p4 / 0.3)) : 0;
         if (w4) { let q = 0; for (let i = 0; i < 4; i += 1) if (w4[i] > 0.001 && TOP[l][i].includes(e)) q += w4[i]; v = Math.max(v, Math.min(1, q) * light); }
-        const q = own && zoom < 1 ? spot(e) : seat(B, e), a = own ? seen(e) * (zoom > 0 && zoom < 1 ? smooth((wide ? q.x - bx / 2 - R.x - R.w / 2 : q.y - by / 2 - R.y - R.h / 2) / 14 + 0.6) : 1) : close * inside(q, bx, by, low); // none lies on the router on the way if (a < 0.004) continue;
+        const q = own && zoom < 1 ? spot(e) : seat(B, e), a = own ? seen(e) * (zoom > 0 && zoom < 1 ? smooth((wide ? q.x - bx / 2 - R.x - R.w / 2 : q.y - by / 2 - R.y - R.h / 2) / 14 + 0.6) : 1) : close * inside(q, Math.max(bx, 70), Math.max(by, 70), low, (Math.max(bx, 70) - bx) / 2 * band, (Math.max(by, 70) - by) / 2 * band); // none lies on the router on the way
+        if (a < 0.004) continue;
         const hot = own && s.step < 4 ? s.at(`x${e}`) : 0, d = m * lerp(ON, lerp(OFF, ON, Math.max(v, hot * 0.6)), own ? zoom : 1), kindly = own && said > 0 && KINDS[kind].e === e ? v * said : 0;
         const draw = () => f.cell(q.x, q.y, Math.max(bx - d, s.small * 2.7 * kindly), Math.max(by - d, s.small * 1.6 * kindly), v > 0 ? C.lit(depth(l), v) : blend(C.lit(D, 0), C.lit(D, 0.25), Math.max(hot, hot4 * 0.7)), { r: lerp(Math.min(m * 0.17, 28), Math.min(m * 0.22, 14), own ? zoom : 1), a, id: own ? `x${e}` : undefined });
         if (own && s.step < 4 && p4 <= 0.4) draw(); else if (v > 0.02) draw(); else f.under(draw);
@@ -128,7 +131,7 @@ export default {
       f.word(`w${i}`, WORDS[i], r.x, r.y, { size, weight: lit > 0.5 ? 600 : 500, tone: lit > 0.5 ? "paper" : "ink", a: (i === 0 ? 1 : come) * Math.max(plain * left, mine ? chosen : 0) });
     }
     if (said > 0) KINDS.forEach((k, j) => { const r = P.kinds[j]; f.word(`k${j}`, k.name, r.x, r.y, { size: P.kindSize, weight: sent[4 + j] > 0.5 ? 600 : 500, tone: sent[4 + j] > 0.5 ? "paper" : "ink", a: said }); });
-    if (said > 0) { const e = KINDS[kind].e, q = seat(F, e); f.word("part", pc(TOOK[e]![2]), q.x, q.y, { size: s.small, weight: 600, tone: "paper", a: said * smooth((on[e] - 0.4) / 0.6) }); }
+    if (said > 0) { const e = KINDS[kind].e, q = seat(F, e); f.word("part", pc(TOOK[e]![2]), q.x, q.y, { size: s.small, weight: 600, tone: "paper", a: said * on[e] }); }
 
     // At the end: how many weights there are, and how many work on the word.
     const count = smooth((p4 - 0.62) / 0.3);

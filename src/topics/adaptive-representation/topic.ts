@@ -3,7 +3,7 @@ import type { Topic } from "../../lib/topic";
 export default {
   slug: "adaptive-representation",
   title: "Adaptive representation model",
-  short: "Adaptive representations",
+  short: "Adaptive representation",
   group: "safety",
   up: "interpretability-for-safety",
   says: "Theia Vogel’s proposal for how training changes a model.",

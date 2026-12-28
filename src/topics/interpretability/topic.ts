@@ -15,7 +15,7 @@ export default {
     { tex: "p(\\text{night} \\mid S) = 0.97", says: "probability of “night” after sentence S" },
     { tex: "p(\\text{night} \\mid S_{\\text{teacher}}) = 0.98", says: "the same with “teacher” in place of “owl”" },
     { tex: "p(\\text{night} \\mid S_{\\text{by night}}) = 0.07", says: "the same with “by night” in place of “by day”" },
-    { tex: "p(\\text{night} \\mid S, \\, x_l = \\tilde{x}_l)", says: "the same with layer l’s activations patched in from another sentence" },
+    { tex: "p(\\text{night} \\mid S, x_l = \\tilde{x}_l)", says: "the same with layer l’s activations patched in from another sentence" },
   ],
   explore: [{ label: "Getting started", href: "https://www.lesswrong.com/posts/jP9KDyMkchuv6tHwm/how-to-become-a-mechanistic-interpretability-researcher" }],
   sources: [

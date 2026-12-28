@@ -8,6 +8,7 @@ import { drapeGLSL } from "./drape";
 import { PANES, type Film, type Pane } from "./film";
 import { program, type Program } from "./gl";
 import { clamp, mulberry } from "./maths";
+import { PARTING_GLSL, type Parting } from "./parting";
 
 export const LAYERS = 24, FULL = new Set([3, 7, 11, 15, 19, 23]);
 const PER = [6144, 2048, 2048];
@@ -25,17 +26,18 @@ export const AHEAD = 0.9;
 /** The window heights the aurora's own measures are taken from. */
 const DEEP = 1.28;
 
-/** The units that are drawn: all of them, or on a phone one in three (but every one of layer 18's MLP, which has a picture of its own). `rank` is a unit's place among those of its layer and kind that are drawn, `count` how many those are. */
+/** The units that are drawn: all of them, or on a phone one in three (but every one of those that have a picture of their own, OWN). `rank` is a unit's place among those of its layer and kind that are drawn, `count` how many those are. */
+const OWN: [kind: number, layer: number][] = [[0, 18], [1, 15], [2, 17]];
 export interface Units { n: number; /** Units that are drawn only where every one of them has a place. */ extra: Uint8Array; kind: Uint8Array; layer: Uint8Array; index: Uint16Array; full: Uint32Array; seed: Uint8Array; rank: Uint16Array; count: Uint16Array }
 export function units(stride: number): Units {
-  const n = Math.ceil(TOTAL / stride) + PER[0], kind = new Uint8Array(n), layer = new Uint8Array(n), index = new Uint16Array(n), full = new Uint32Array(n), seed = new Uint8Array(n * 4), rank = new Uint16Array(n), count = new Uint16Array(n), extra = new Uint8Array(n), rnd = mulberry(20261225);
+  const n = Math.ceil(TOTAL / stride) + PER[0] + PER[1] + PER[2], kind = new Uint8Array(n), layer = new Uint8Array(n), index = new Uint16Array(n), full = new Uint32Array(n), seed = new Uint8Array(n * 4), rank = new Uint16Array(n), count = new Uint16Array(n), extra = new Uint8Array(n), rnd = mulberry(20261225);
   let i = 0, all = 0;
   for (let k = 0; k < 3; k += 1) for (let l = 0; l < LAYERS; l += 1) {
     if (k === 2 && FULL.has(l)) continue;
     const start = i;
     for (let q = 0; q < PER[k]; q += 1, all += 1) {
       const r = [rnd(), rnd(), rnd(), rnd()];
-      if (all % stride && !(k === 0 && l === 18)) continue;
+      if (all % stride && !OWN.some(([kind, layer]) => k === kind && l === layer)) continue;
       extra[i] = all % stride ? 1 : 0; rank[i] = i - start; kind[i] = k; layer[i] = l; index[i] = q; full[i] = all;
       for (let j = 0; j < 4; j += 1) seed[i * 4 + j] = Math.floor(r[j] * 256);
       i += 1;
@@ -90,6 +92,20 @@ void main() {
   o = sum;
 }`;
 
+/** Where a hand has parted it, the light is drawn once more, as a net whose knots have gone from their places: what is drawn apart grows thin, and what is pushed together grows bright. */
+const PART_V = `${PARTING_GLSL}
+uniform vec4 frame; uniform vec2 net; uniform float time; out vec2 from; out float thick;
+vec2 off(vec2 p) { vec4 g = gone(p); return g.xy + g.w * fray(p, time); }
+void main() {
+  vec2 z = vec2(float(gl_VertexID >> 1), float(gl_InstanceID + (gl_VertexID & 1))) / net, p = frame.xy + z * frame.zw; float e = 5.0 * parted;
+  vec4 g = gone(p); vec2 x = (off(p + vec2(e, 0.0)) - off(p - vec2(e, 0.0))) / (2.0 * e), y = (off(p + vec2(0.0, e)) - off(p - vec2(0.0, e))) / (2.0 * e);
+  thick = pow(clamp(1.0 / max(abs((1.0 + x.x) * (1.0 + y.y) - x.y * y.x), 1e-3), 0.0, 1.75), 1.3) * (1.0 + 0.2 * g.z);
+  from = vec2(z.x, 1.0 - z.y); vec2 q = (p + off(p) - frame.xy) / frame.zw; gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0) * vec4(1, -1, 1, 1);
+}`;
+const PART_F = `
+in vec2 from; in float thick; uniform sampler2D glow; out vec4 o;
+void main() { o = texture(glow, from) * thick; }`;
+
 const BLUR_F = `
 in vec2 at; uniform sampler2D glow; uniform vec2 way; out vec4 o;
 void main() {
@@ -122,12 +138,12 @@ void main() {
   o = o * (1.0 - ground) + vec4(paper, 1.0) * ground;
 }`;
 
-const POINTS_V = `${CURTAIN_GLSL}${drapeGLSL("pond", "ripple")}
+const POINTS_V = `${CURTAIN_GLSL}${drapeGLSL("pond", "ripple")}${PARTING_GLSL}
 uniform vec4 water; // for either formation: how high its surface stands, and how deep the water goes (0: there is none)
 uniform vec2 run; uniform float beat; // for either formation: 1 the words run through it layer by layer, 2 it flows, 3 what isn't an MLP neuron flows up to the lens; and how far the word being read has come
 uniform vec4 bed; // the river's bed, as riverBed gives it (mechanistic-interpretability/plan.ts): its left edge, its middle line, how wide and how steep it is; a width of 0 is a river that runs straight down
 layout(location=0) in vec4 seed; layout(location=1) in vec2 who; layout(location=2) in float levelA; layout(location=3) in float levelB; layout(location=4) in vec4 A; layout(location=5) in vec4 B; layout(location=6) in vec4 prior; layout(location=7) in vec4 pace;
-uniform vec2 size, calm; uniform float top, sunk, dpr, time, open, read, go, swirl, sweep, grain, dark, held, was; uniform vec2 mode, slide; uniform vec4 lens[${GLASSES}]; uniform vec2 inner[${GLASSES}]; uniform vec4 hush[${HUSHES}];
+uniform vec2 size, calm; uniform float top, sunk, dpr, time, open, read, go, swirl, sweep, grain, dark, held, was; uniform vec2 mode, slide; uniform vec4 lens[${GLASSES}]; uniform vec2 inner[${GLASSES}]; uniform vec4 hush[${HUSHES}], told; uniform vec2 tell;
 uniform highp sampler2DArray film; uniform vec4 pane[${PANES}]; uniform vec3 shot[${PANES}]; uniform vec2 part[${PANES}];
 out float depth; out float a; out float lv; out float shade; flat out int kind; out float px; flat out vec3 trace; out vec4 now; out vec4 speed;
 uniform float follow, dt; uniform vec2 shift; // whether the lights go after their places with a weight of their own, how long ago the last frame was, and how far the page has gone since
@@ -187,6 +203,12 @@ vec4 place(vec4 F, float m, float level) {
   vec2 p = seen(thick(hang(int(who.x), u, time), u, 1.2 * seed.w - 0.6, q), v); float ray = rays(u, q, time);
   float up = smoothstep(0.0, 0.02, v) * (1.0 - smoothstep(0.45, 1.0, v)) * (1.0 + 0.7 * exp(-v * 26.0)) * surge(u, q, time), fire = smoothstep(0.34, 0.55, level), twinkle = 0.75 + 0.25 * sin(time * (0.4 + 0.9 * seed.w) + seed.z * 40.0);
   float dust = 0.07 + 0.5 * w * w * w, star = (0.55 + 0.45 * level) * twinkle;
+  // Where a hand has been they are scattered, each its own way, and glow until they are back.
+  if (parted > 0.0) {
+    vec4 g = gone(p); float m = fract(seed.x * 9.1 + seed.z * 5.7 + fract(float(gl_VertexID) * 0.56984029)), turn = TAU * fract(seed.w * 3.3 + seed.y * 7.9 + fract(float(gl_VertexID) * 0.7548777)) + time * (seed.z - 0.5) * 1.7;
+    p += g.xy * (1.0 - 0.1 * q) + g.w * (fray(p, time) + parted * (10.0 + 95.0 * m * m * m) * vec2(cos(turn), 0.8 * sin(turn)));
+    fire = max(fire, smoothstep(0.55, 0.95, m) * min(1.4 * g.z, 1.0)); star *= 1.0 + 1.1 * g.z; level = max(level, 0.8 * g.z * m);
+  }
   return vec4(p, mix(grain * (0.75 + 0.4 * w), 1.2 + 2.0 * level * w * w, fire), up * mix(dust * ray * ray * 0.8, star * (0.3 + 0.5 * ray), fire) * smoothstep(0.0, 0.2, open * 1.2 - abs(2.0 * u - 1.0)) * mix(1.0, smoothstep(0.3, 0.8, abs(2.0 * u - 1.0)), min(stand.x * 2.4, 1.0)));
 }
 float curve(float x) { x = clamp(x, 0.0, 1.0); return x * x * x * (x * (x * 6.0 - 15.0) + 10.0); }
@@ -229,6 +251,8 @@ void main() {
   speed = vec4(v, p.w, depth); float quick = length(v); p.w *= 1.0 - 0.4 * smoothstep(500.0, 3000.0, quick);
   // On their way from one picture to the next they pass what there is to read, and only a few of them show there.
   if (mid > 0.0) { float near = 0.0; for (int i = 0; i < ${HUSHES}; i += 1) if (hush[i].z > 0.0) near = max(near, 1.0 - smoothstep(0.0, 84.0, length(max(abs(p.xy - hush[i].xy) - hush[i].zw, 0.0)))); p.w *= 1.0 - 0.88 * near * smoothstep(0.0, 0.35, mid); }
+  // There are none behind an open paragraph, and a picture's begin where the paragraph beside it ends.
+  if (tell.x > 0.0) p.w *= 1.0 - tell.x * (1.0 - smoothstep(6.0, 78.0, mix(length(max(abs(p.xy - told.xy) - told.zw, 0.0)), max(p.x - told.x - told.z, 0.0), tell.y * (1.0 - mix(mode.x, mode.y, e)))));
   // One in five leaves a trace, as on a photograph that was exposed for longer.
   vec2 gone = vec2(0.0); if (swirl > 0.0 && seed.w > 0.8 && mid > 0.02) { gone = p.xy - flight(f.xy, g.xy, max(0.0, e - 0.022)); float n = length(gone); gone *= min(1.0, 26.0 / max(n, 1e-3)) * smoothstep(1.5, 5.0, n); }
   if (follow > 0.5) gone = seed.w > 0.8 ? v * min(0.016, 26.0 / max(quick, 1e-3)) * smoothstep(100.0, 340.0, quick) : vec2(0.0);
@@ -289,7 +313,7 @@ export interface SkyState {
   air: [RGB, RGB, RGB]; tones: [RGB, RGB, RGB];
   /** How much of the aurora the lights still had when they were last caught on their way. */
   was: number;
-  view: View;
+  view: View; /** What a hand has pushed aside. */ parting: Parting;
   /** How far the curtains have opened, how strong the glow is, and between which heights it ends. */
   open: number; glow: number; fade: [number, number];
   /** How strong the lights themselves are. */
@@ -316,6 +340,8 @@ export interface SkyState {
   calm: [number, number];
   /** Where there is something to read on a page that scrolls: the middle, and half the width and height, of each block. */
   hush: Float32Array;
+  /** A paragraph that lies open, as its middle and half its size. How far it has opened, and whether the picture stands beside it. */
+  told: [number, number, number, number]; tell: [number, number];
   /** How far out a ripple of light has run from the middle, 0 to 1; below 0 there is none. */
   wave: number;
   glasses: Glass[];
@@ -326,8 +352,9 @@ export interface Glass { x: number; y: number; r: number; on: number; clear: num
 
 export class Sky {
   readonly u: Units;
-  private hemP: Program; private softP: Program; private smearP: Program; private fillP: Program; private blurP: Program; private pointsP: Program; private glassP: Program;
-  private rays: { t: WebGLTexture; f: WebGLFramebuffer }[] = []; private gw = 0; private gh = 0;
+  private hemP: Program; private softP: Program; private smearP: Program; private fillP: Program; private blurP: Program; private partP: Program; private pointsP: Program; private glassP: Program;
+  private rays: { t: WebGLTexture; f: WebGLFramebuffer }[] = []; private gw = 0; private gh = 0; /** The one of them that shows. */ private shown = 0;
+  private sheet: WebGLTexture; private sheeted = [0, 0];
   private haze: { t: WebGLTexture; f: WebGLFramebuffer }[] = [];
   private vao: WebGLVertexArrayObject; private none: WebGLVertexArrayObject;
   private levels: WebGLBuffer; private none4: WebGLBuffer;
@@ -344,7 +371,8 @@ export class Sky {
     this.u = units(stride);
     this.float = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     gl.getExtension("OES_texture_float_linear");
-    this.hemP = program(gl, HEM_V, HEM_F); this.softP = program(gl, FILL_V, SOFT_F); this.smearP = program(gl, FILL_V, SMEAR_F); this.fillP = program(gl, FILL_V, FILL_F); this.blurP = program(gl, FILL_V, BLUR_F); this.pointsP = program(gl, POINTS_V, POINTS_F, ["now", "speed"]); this.glassP = program(gl, GLASS_V, GLASS_F);
+    this.hemP = program(gl, HEM_V, HEM_F); this.softP = program(gl, FILL_V, SOFT_F); this.smearP = program(gl, FILL_V, SMEAR_F); this.fillP = program(gl, FILL_V, FILL_F); this.blurP = program(gl, FILL_V, BLUR_F); this.partP = program(gl, PART_V, PART_F); this.pointsP = program(gl, POINTS_V, POINTS_F, ["now", "speed"]); this.glassP = program(gl, GLASS_V, GLASS_F);
+    this.sheet = gl.createTexture()!; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.sheet); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.activeTexture(gl.TEXTURE0);
     this.none = gl.createVertexArray()!; this.vao = gl.createVertexArray()!;
     const buffer = (data: ArrayBufferView | number, usage: number) => { const b = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, b); if (typeof data === "number") gl.bufferData(gl.ARRAY_BUFFER, data, usage); else gl.bufferData(gl.ARRAY_BUFFER, data, usage); return b; };
     const n = this.u.n;
@@ -428,6 +456,14 @@ export class Sky {
 
   private lenses = new Float32Array(4 * GLASSES); private kept = new Float32Array(2 * GLASSES);
   private over(g: Glass[]) { this.lenses.fill(0); this.kept.fill(0); g.slice(-GLASSES).forEach((x, i) => { this.lenses.set([x.x, x.y, x.r, x.on], 4 * i); this.kept.set([x.clear, x.rim], 2 * i); }); return this.lenses; }
+  /** Sends over how the light is parted just now. */
+  private send(p: Parting) {
+    const gl = this.gl; if (!p.open) return;
+    gl.activeTexture(gl.TEXTURE2);
+    if (this.sheeted[0] !== p.cols || this.sheeted[1] !== p.rows) { this.sheeted = [p.cols, p.rows]; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, p.cols, p.rows, 0, gl.RGBA, gl.FLOAT, p.out); } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, p.cols, p.rows, gl.RGBA, gl.FLOAT, p.out);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  private parted(u: Program["u"], p: Parting) { const gl = this.gl, on = p.open && this.sheeted[0] > 0; gl.uniform1i(u("sheet"), 2); gl.uniform4f(u("cloth"), ...p.box); gl.uniform1f(u("parted"), on ? p.size : 0); }
   private frame: [number, number, number, number] = [0, 0, 1, 1]; private odd = false;
   /** The haze the light makes, for what mirrors it. */
   get air() { return this.haze.length > 1 ? { haze: this.haze[1].t, frame: this.frame } : null; }
@@ -446,7 +482,7 @@ export class Sky {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
       };
-      for (const all of [this.rays, this.haze]) while (all.length < 2) all.push({ t: gl.createTexture()!, f: gl.createFramebuffer()! });
+      for (const [all, n] of [[this.rays, 3], [this.haze, 2]] as const) while (all.length < n) all.push({ t: gl.createTexture()!, f: gl.createFramebuffer()! });
       for (const x of this.rays) room(x.t, x.f, gw, gh); for (const x of this.haze) room(x.t, x.f, bw, bh);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.rays[0].f); gl.viewport(0, 0, gw, gh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -463,6 +499,13 @@ export class Sky {
       const step = STEP * SMEAR ** i, to = this.rays[i & 1], low = Math.exp(-step / 0.05), high = Math.exp(-step / 0.24);
       gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1f(this.smearP.u("grow"), Math.exp(step)); gl.uniform4f(this.smearP.u("fall"), low, low, high, high); gl.drawArrays(gl.TRIANGLES, 0, 3); src = to.t;
     }
+    this.shown = 0;
+    if (s.parting.open) {
+      const nx = Math.min(190, Math.round(gw / 5)), ny = Math.min(140, Math.round(gh / 5)), p = this.partP.u;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.rays[2].f); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.partP.p); gl.blendFunc(gl.ONE, gl.ONE); this.parted(p, s.parting);
+      gl.uniform1i(p("glow"), 0); gl.uniform4f(p("frame"), ...frame); gl.uniform2f(p("net"), nx, ny); gl.uniform1f(p("time"), s.time);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (nx + 1) * 2, ny); gl.blendFunc(gl.ONE, gl.ZERO); src = this.rays[2].t; this.shown = 2;
+    }
     // The haze the light makes in the air: the same at a sixth of the size, blurred three times over.
     gl.useProgram(this.blurP.p); gl.viewport(0, 0, bw, bh); gl.uniform1i(this.blurP.u("glow"), 0);
     for (let i = 0; i < 6; i += 1) {
@@ -476,10 +519,10 @@ export class Sky {
     const gl = this.gl, dark = C.dark, [deep, mid, late] = s.air;
     const seen = s.glow > 0.004 && s.sunk < s.fade[1] + s.top;
     // Where it is only a glimmer behind a picture, or in a field's glass, every other frame will do.
-    this.odd = !this.odd; if ((seen || mirrored) && ((seen && s.glow > 0.3) || this.odd || !this.gw)) this.light(s, w, h, dpr);
+    this.send(s.parting); this.odd = !this.odd; if ((seen || mirrored) && ((seen && (s.glow > 0.3 || s.parting.live)) || this.odd || !this.gw)) this.light(s, w, h, dpr);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     if (seen) {
-      const rays = this.rays[0].t, src = this.haze[1].t, frame = this.frame;
+      const rays = this.rays[this.shown].t, src = this.haze[1].t, frame = this.frame;
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rays);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(this.fillP.p);
       const f = this.fillP.u;
@@ -511,9 +554,9 @@ export class Sky {
     gl.useProgram(this.pointsP.p); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const p = this.pointsP.u;
     gl.uniform4f(p("sky"), s.view.x, s.view.y, s.view.across, s.view.up); gl.uniform3f(p("stand"), s.view.aside, s.view.near, s.view.zenith); gl.uniform1f(p("lean"), s.view.lean); gl.uniform4fv(p("drape[0]"), s.view.drape.out); gl.uniform2f(p("size"), w, h); gl.uniform1f(p("top"), s.top); gl.uniform1f(p("sunk"), s.sunk); gl.uniform1f(p("dpr"), dpr); gl.uniform1f(p("time"), s.time); gl.uniform1f(p("open"), s.open);
-    gl.uniform1f(p("read"), s.read); gl.uniform1f(p("beat"), s.beat); gl.uniform2f(p("run"), ...s.run); gl.uniform4f(p("water"), ...s.water); gl.uniform4fv(p("pond[0]"), s.pond); gl.uniform4f(p("bed"), ...s.bed); gl.uniform2f(p("calm"), ...s.calm); gl.uniform4fv(p("hush[0]"), s.hush); gl.uniform1f(p("go"), s.go); gl.uniform1f(p("swirl"), s.even ? 0 : Math.abs(s.sweep) > 0.1 ? 0.35 : 0.16); gl.uniform1f(p("sweep"), s.sweep); gl.uniform1f(p("grain"), dpr > 1.5 ? 0.9 : 1.1); gl.uniform2f(p("mode"), ...this.mode); gl.uniform2f(p("slide"), ...s.slide); gl.uniform1f(p("held"), this.held ? 1 : 0); gl.uniform1f(p("was"), s.was);
+    gl.uniform1f(p("read"), s.read); gl.uniform1f(p("beat"), s.beat); gl.uniform2f(p("run"), ...s.run); gl.uniform4f(p("water"), ...s.water); gl.uniform4fv(p("pond[0]"), s.pond); gl.uniform4f(p("bed"), ...s.bed); gl.uniform2f(p("calm"), ...s.calm); gl.uniform4fv(p("hush[0]"), s.hush); gl.uniform4f(p("told"), ...s.told); gl.uniform2f(p("tell"), ...s.tell); gl.uniform1f(p("go"), s.go); gl.uniform1f(p("swirl"), s.even ? 0 : Math.abs(s.sweep) > 0.1 ? 0.35 : 0.16); gl.uniform1f(p("sweep"), s.sweep); gl.uniform1f(p("grain"), dpr > 1.5 ? 0.9 : 1.1); gl.uniform2f(p("mode"), ...this.mode); gl.uniform2f(p("slide"), ...s.slide); gl.uniform1f(p("held"), this.held ? 1 : 0); gl.uniform1f(p("was"), s.was);
     gl.uniform1f(p("follow"), this.following ? 1 : 0); gl.uniform1f(p("dt"), dt); gl.uniform2f(p("shift"), ...shift);
-    gl.uniform1i(p("film"), 3); gl.uniform4fv(p("pane[0]"), this.pane); gl.uniform3fv(p("shot[0]"), this.shot); gl.uniform2fv(p("part[0]"), this.part);
+    this.parted(p, s.parting); gl.uniform1i(p("film"), 3); gl.uniform4fv(p("pane[0]"), this.pane); gl.uniform3fv(p("shot[0]"), this.shot); gl.uniform2fv(p("part[0]"), this.part);
     gl.uniform4fv(p("lens[0]"), this.over(s.glasses)); gl.uniform2fv(p("inner[0]"), this.kept); gl.uniform1f(p("dark"), dark); gl.uniform1f(p("strength"), s.lights);
   }
   /** The glasses' own shine, over the lights. */
@@ -528,6 +571,6 @@ export class Sky {
     }
     gl.bindVertexArray(null);
   }
-  free() { const gl = this.gl; gl.deleteTexture(this.film); for (const x of [...this.haze, ...this.rays]) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }
-    for (const p of [this.hemP, this.softP, this.smearP, this.fillP, this.blurP, this.pointsP, this.glassP]) gl.deleteProgram(p.p); gl.deleteVertexArray(this.vao); gl.deleteVertexArray(this.none); for (const b of [this.levels, this.none4, ...this.stocked.values(), ...this.caught, ...this.last.flat()]) gl.deleteBuffer(b); gl.deleteTransformFeedback(this.feed); }
+  free() { const gl = this.gl; gl.deleteTexture(this.film); gl.deleteTexture(this.sheet); for (const x of [...this.haze, ...this.rays]) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }
+    for (const p of [this.hemP, this.softP, this.smearP, this.fillP, this.blurP, this.partP, this.pointsP, this.glassP]) gl.deleteProgram(p.p); gl.deleteVertexArray(this.vao); gl.deleteVertexArray(this.none); for (const b of [this.levels, this.none4, ...this.stocked.values(), ...this.caught, ...this.last.flat()]) gl.deleteBuffer(b); gl.deleteTransformFeedback(this.feed); }
 }

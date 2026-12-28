@@ -40,7 +40,6 @@ export const GLYPHS = {
   weights: each([[16, 17, 48, 17, 4.6, 1], [16, 47, 48, 17, 7, 1], [16, 17, 48, 47, 2.6, 0.7], [16, 47, 48, 47, 3, 0.7]], ([a, b, c, d, w, o]) => line(`M${a} ${b}L${c} ${d}`, w, o)) + each([[16, 17], [16, 47], [48, 17], [48, 47]], ([x, y]) => dot(x, y, 6.6)),
   "gated-attention": line("M32 10.5V22M32 42V53.5", 6) + line("M11.5 16.5H21M11.5 47.5H21", 5, 0.5) + arrow(11.5, 32, 52.5, 32, 6, 11),
   "linear-attention": line("M32 10V21M26 16L32 22L38 16", 4.4) + each([14.5, 26.2, 37.8, 49.5], (x, i) => box(x, 41, 9, 18, 2.6, [1, 0.45, 0.75, 0.3][i])),
-  "gated-deltanet": line("M32 15L51 48.5H13Z", 6.5),
   "mixture-of-experts": dot(32, 14.5, 5.6) + line("M32 14.5C32 30 26 26 26 41", 3.6) + line("M32 14.5C32 30 50 24 50 41", 3.6) + line("M32 14.5C32 30 14 24 14 41M32 14.5C32 30 38 26 38 41", 2.6, 0.4) + each([14, 26, 38, 50], (x, i) => box(x, 46, 9.4, 11, 2.8, i % 2 ? 1 : PALE)),
   "diffusion-model": `<rect class="l" x="12.5" y="12.5" width="39" height="39" rx="8" stroke-width="4.6" />` + each([[20, 21], [26, 27], [20, 33], [27, 37], [20, 44], [29, 20]], ([x, y], i) => dot(x, y, 2.1, i % 2 ? 0.6 : 0.9)) + dot(41, 23, 4) + shape("M31 45L40.5 33L45.5 39V45Z", 1, 2.6),
   "chain-of-thought": line("M18 16L46 26L18 38L46 49", 4, 0.7) + dot(18, 16, 6) + dot(46, 26, 6) + dot(18, 38, 6) + dot(46, 49, 6),
@@ -55,8 +54,6 @@ export const GLYPHS = {
   "steering-vector": arrow(17, 46, 51, 46, 4, 9, 0.5) + arrow(17, 46, 43.5, 14, 6, 14) + dot(17, 46, 6.4),
   "activation-patching": each([15, 32, 49], (y) => (y === 32 ? box(15.5, y, 13.5, 13.5, 3.6) + box(48.5, y, 13.5, 13.5, 3.6) : box(15.5, y, 9.6, 9.6, 2.6, PALE) + box(48.5, y, 9.6, 9.6, 2.6, PALE))) + arrow(27, 32, 37, 32, 4, 6.4),
   circuit: line("M15 18C27 18 23 32 33 32M15 46C27 46 23 32 33 32H50", 4, 0.75) + dot(15, 18, 6) + dot(15, 46, 6) + dot(33, 32, 6) + dot(50, 32, 6),
-  "induction-head": line("M14 30V26A8 8 0 0 1 22 18H49M42.5 11.5L49 18L42.5 24.5", 5) + line("M50 34V38A8 8 0 0 1 42 46H15M21.5 39.5L15 46L21.5 52.5", 5),
-  "attribution-graph": line("M14 48L23 31L32 16L41 31L50 48M32 48L23 31M32 48L41 31", 3.4, 0.7) + dot(32, 16, 6.2) + dot(23, 31, 5.2) + dot(41, 31, 5.2) + each([14, 32, 50], (x) => dot(x, 48, 5.2)),
   "automatic-labels": `<path class="p" fill-rule="evenodd" d="M15 12H31.5A5 5 0 0 1 35 13.5L51.2 29.7A4.6 4.6 0 0 1 51.2 36.2L36.2 51.2A4.6 4.6 0 0 1 29.7 51.2L13.5 35A5 5 0 0 1 12 31.5V15A3 3 0 0 1 15 12ZM23 18.4A4.6 4.6 0 1 0 23 27.6A4.6 4.6 0 1 0 23 18.4Z" />`,
 
   // atomistic interpretability
@@ -67,7 +64,6 @@ export const GLYPHS = {
   "bilinear-gated-deltanet": line("M17 19L47 45M47 19L17 45", 4, 0.75) + down(17, 17, 7) + down(47, 17, 7) + up(17, 47, 7) + up(47, 47, 7),
   "k-and-q-neurons": up(20, 32, 11.5) + down(44.5, 32, 11.5, 0.72),
   "attention-neurons": up(18, 19.5, 8.6) + down(46, 19.5, 8.6) + line("M18 30C18 40 24 44.5 25 44.5M46 30C46 40 40 44.5 39 44.5", 3.6, 0.7) + box(32, 44.5, 16, 16, 3.6),
-  "mixed-neurons": `<path class="p" d="M29.5 12.2A20 20 0 0 0 29.5 51.8Z" /><path class="p" opacity="0.5" d="M34.5 12.2A20 20 0 0 1 34.5 51.8Z" />`,
   "neuron-reflection": line("M32 11V53", 3.6) + shape("M12.5 18V46L25 32Z") + shape("M51.5 18V46L39 32Z", 0.48),
 
   // lenses

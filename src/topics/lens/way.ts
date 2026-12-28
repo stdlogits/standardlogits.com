@@ -5,7 +5,7 @@
 import { blend, type RGB } from "../../engine/colour";
 import type { Frame } from "../../engine/frame";
 import { SLOT, type Rect } from "../../engine/kit";
-import { clamp, flow, lerp, smooth, thousands } from "../../engine/maths";
+import { clamp, flow, lerp, lin, smooth, thousands } from "../../engine/maths";
 import { measure } from "../../engine/measure";
 import type { Play } from "../../engine/play";
 import data from "./data.json";
@@ -149,7 +149,7 @@ export function eye(f: Frame, s: Play, P: Plan, u: number, v: number, a: number,
   const q = put(P, u, v), d = 2 * P.ring * (1 + 0.1 * s.at("vector"));
   f.of("vector", () => { f.cell(q.x, q.y, d, d, s.C.paper, { r: d / 2, a, id: "eye" }); f.ring(q.x, q.y, d, s.C.ink, a, 2.6); f.cell(q.x, q.y, d * 0.42, d * 0.42, c, { r: d, a, id: "seen" }); });
   if (!name) return;
-  if (P.wide) f.word("layer", name, q.x, v - P.long / 2 - P.small * 0.82, { size: P.small, tone: "ink", a: a * said }); else f.word("layer", name, P.top + P.long / 2 + 5, q.y + (P.ring * 0.4 + P.small * 0.7) * (1 - 2 * over), { size: P.small, tone: "ink", align: -1, a: a * said });
+  if (P.wide) f.word("layer", name, q.x, v - P.long / 2 - P.small * 0.82, { size: P.small, tone: "ink", a: a * said }); else f.word("layer", name, P.top + P.long / 2 + clamp((P.low - P.top - P.long - measure(name, P.small)) / 2, 2, 5), q.y + (P.ring * 0.4 + P.small * 0.7) * (1 - 2 * over), { size: P.small, tone: "ink", align: -1, a: a * said });
 }
 /** The model's last step, on the lens's way and on the model's own. `low` is how far down it reaches. */
 export function lastStep(f: Frame, s: Play, P: Plan, o: { a?: number; low?: number; from?: number } = {}) {
@@ -261,16 +261,26 @@ export function chart(f: Frame, s: Play, P: Plan, o: { pos: number; a?: number; 
   // From the ring down to the readings of that layer.
   const last = o.lines.map(spot).reduce((x, y) => (P.wide ? Math.max(x, y) : Math.max(x, y))), r = ringAt(P, here);
   flowTo(f, P, [r, P.top + P.ring], [r, lerp(P.top + P.ring, last, smooth(t * 2))], C.ink3, { w: 1.6, a: a * 0.8, across: true });
+  // A name keeps clear of its line, however steep that is where the name stands.
+  const place = (q: Curve, at: number) => { const l = clamp(Math.floor(at), 0, n - 2); return lerp(v(q.place[l]), v(q.place[l + 1]), at - l); };
+  const clear = (q: Curve, at: number) => {
+    const way = (q.under ? 1 : -1) * (P.wide ? 1 : -1), half = P.wide ? measure(q.name, P.small) / 2 + 5 : P.small * 0.6, x = u(at), y = place(q, at); let most = 0;
+    for (let l = 0; l < n - 1; l += 1) for (let i = 0; i <= 8; i += 1) if (Math.abs(lerp(u(l), u(l + 1), i / 8) - x) < half) most = Math.max(most, way * (lerp(v(q.place[l]), v(q.place[l + 1]), i / 8) - y));
+    return way * Math.max((P.wide ? 1.2 : 0.7) * P.small, most + (P.wide ? 0.95 : 0.55) * P.small);
+  };
+  // It stands right beside its line, as near to its own place as there is room between the lines. The quiet line's name is left out where there is none.
+  const free = (q: Curve, at: number) => { const x = u(at), y = place(q, at) + clear(q, at), w = measure(q.name, P.small) / 2 + 5; return Math.abs(clear(q, at)) < 2 * P.small && Math.abs(x - r) > w && o.lines.every((k) => !k.place.slice(0, n).some((_, l) => l < n - 1 && [0, 0.25, 0.5, 0.75, 1].some((i) => Math.abs(lerp(u(l), u(l + 1), i) - x) < w + (k === q ? 4 : 0) && Math.abs(lerp(v(k.place[l]), v(k.place[l + 1]), i) - y) < P.small * (k === q ? 0.9 : 0.95)))); };
+  const seats = o.lines.map((q) => { let at: number | undefined = P.wide ? undefined : q.at; for (let d = 0; at === undefined && d <= 9; d += 0.25) at = [q.at - d, q.at + d].find((x) => x >= 0.5 && x <= n - 1.5 && free(q, x)); const has = at !== undefined, there = s.to(`${q.key}name`, at ?? q.at, 0.3); return { at: there, has, off: s.to(`${q.key}off`, clear(q, there), 0.25) }; });
   // Where the two names would stand on one another, only the page's own lens is named: the list beside it has both.
-  const names = o.lines.map((q) => ({ x: u(q.at), y: v(q.place[Math.round(q.at)]) + (q.under ? 1 : -1) * P.small * 1.2, w: measure(q.name, P.small) })), close = P.wide && names.length > 1 && Math.abs(names[0].y - names[1].y) < 1.5 * P.small && Math.abs(names[0].x - names[1].x) < (names[0].w + names[1].w) / 2 + 6;
-  for (const q of o.lines) {
+  const names = o.lines.map((q, i) => ({ x: u(seats[i].at), y: place(q, seats[i].at) + seats[i].off, w: measure(q.name, P.small) })), close = P.wide && names.length > 1 && Math.abs(names[0].y - names[1].y) < 1.5 * P.small && Math.abs(names[0].x - names[1].x) < (names[0].w + names[1].w) / 2 + 6;
+  for (const [i, q] of o.lines.entries()) {
     const c = (l: number) => (q.quiet ? C.ink3 : C.ramp(deep(l)));
     for (let l = 0; l < n - 1; l += 1) { const k = clamp(t * (n + 3) - l, 0, 4) / 4; if (k > 0) { const A = put(P, u(l), v(q.place[l])), B = put(P, u(l + 1), v(q.place[l + 1])); f.string(A.x, A.y, B.x, B.y, c(l), { to: c(l + 1), w: q.quiet ? 2 : P.thin, a: a * smooth(k), silk: false }); f.cell(A.x, A.y, q.quiet ? 2 : P.thin, q.quiet ? 2 : P.thin, c(l), { r: 9, a: a * smooth(k) }); } }
     const p = put(P, r, spot(q)), d = q.quiet ? 9 : 13, k = a * smooth(t * 3 - 1.6);
     f.cell(p.x, p.y, d + 6, d + 6, C.paper, { r: d, a: k }); f.cell(p.x, p.y, d, d, c(o.pos), { r: d, a: k });
-    const w = put(P, u(q.at), v(q.place[Math.round(q.at)])), k2 = a * smooth(t * 3 - 1.8), off = (q.under ? 1 : -1) * P.small * 1.2;
-    if (close && q.quiet) continue;
-    if (P.wide) f.word(`${q.key}line`, q.name, w.x, w.y + off, { size: P.small, tone: q.quiet ? "ink2" : "ink", a: k2 }); else f.word(`${q.key}line`, q.name, w.x + (q.under ? -1 : 1) * P.small * 0.7, w.y, { size: P.small, align: q.under ? 1 : -1, tone: q.quiet ? "ink2" : "ink", a: k2 });
+    // The names come when the lines are there, and are the first to go.
+    const w = put(P, u(seats[i].at), place(q, seats[i].at)), off = seats[i].off, k2 = a * smooth(lin(t, 0.8, 1)) * s.to(`${q.key}named`, !q.quiet || (seats[i].has && !close) ? 1 : 0, 0.2);
+    if (P.wide) f.word(`${q.key}line`, q.name, w.x, w.y + off, { size: P.small, tone: q.quiet ? "ink2" : "ink", a: k2 }); else f.word(`${q.key}line`, q.name, w.x + off, w.y, { size: P.small, align: q.under ? 1 : -1, tone: q.quiet ? "ink2" : "ink", a: k2 });
   }
   if (P.wide) { f.word("first", "1st", P.u0 - 6, v(1), { size: P.small, align: 1, tone: "ink2", a: a * smooth(t * 2) }); f.word("lastplace", nth(o.of ?? KNOWN), P.u0 - 6, v(o.of ?? KNOWN), { size: P.small, align: 1, tone: "ink2", a: a * smooth(t * 2) }); }
 }

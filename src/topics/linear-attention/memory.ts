@@ -1,6 +1,5 @@
-// The memory that linear attention, Gated DeltaNet and the K and Q neurons are about, drawn the same way on all their pages: a row
-// of slots, the words that write above it and the word that reads below. A slot is a diamond, its key on top (what
-// is written there) and its query below (what is read there). The numbers are a real memory's: Qwen3.5-2B, layer 17, head 12,
+// The memory of linear attention: a row of slots, the words that write above it and the word that reads below. A slot is a
+// diamond, its key on top (what is written there) and its query below (what is read there). The numbers are a real memory's: Qwen3.5-2B, layer 17, head 12,
 // on the site's sentence.
 
 import { WORDS } from "../../data/sentence";
@@ -66,7 +65,6 @@ export function halves(f: Frame, x: number, y: number, d: number, key: RGB, quer
   f.cell(x, y - h / 2 - g, d, h, key, { tri: 1, a, r, id: o.id === undefined ? undefined : `key${o.id}` });
   f.cell(x, y + h / 2 + g, d, h, query, { tri: -1, a, r, id: o.id === undefined ? undefined : `query${o.id}` });
 }
-export const pane = (f: Frame, r: Rect & { round: number }, c: RGB, a = 1) => f.under(() => f.cell(r.x, r.y, r.w, r.h, c, { r: r.round, a, id: "memory" }));
 /** The name of the row, over its first slot. */
 export function named(f: Frame, s: Play, B: Band, a: number) { const q = B.seats[0], m = B.seats[HERO], x = q.x - q.off / 2, size = fitting([s.big, s.small], (z) => measure("memory", z, 600, true) <= m.x - m.d / 2 - x - 6); label(f, "memory", "memory", x, B.y - q.off / 2 - size * 1.1, s, { align: -1, a, size, strong: true }); }
 /** The slots of the band. `key` and `query` say how strongly each half is lit: what is on is larger. */
@@ -87,26 +85,5 @@ export function along(s: Play, id: string, v: number, runs: boolean) {
   const show = runs && t[from] === t[id] ? v : t[id]; if ((t[told] ?? t[id]) !== show) s.dial(id, show); t[told] = show;
 }
 
-/** The note that “sleeps” leaves in slot 65: a sketch, the same one on every page. */
+/** The value that “sleeps” leaves in slot 65: a sketch. */
 export const NOTE = [0.88, 0.7, 0.54, 0.4, 0.76, 0.94];
-const lines = (y: number, h: number, n: number) => { const each = h / n, b = each * 0.66; return { b, r: Math.min(8, b * 0.34), at: (i: number) => y - h / 2 + (i + 0.5) * each }; };
-/** What a slot says: six of its numbers, one under the other like lines on a sheet, each as long as the number is large. A sketch. `was` is what it said before: what comes on is bright. `gone` is how long a line was that lost something: what is missing is slate. */
-export function note(f: Frame, s: Play, x: number, y: number, w: number, h: number, o: { now: number[]; was?: number[]; gone?: number[]; on?: number; a?: number }) {
-  const C = s.C, { b, r, at } = lines(y, h, o.now.length), left = x - w / 2, a = o.a ?? 1, seam = clamp(w * 0.012, 1, 4);
-  o.now.forEach((n, i) => {
-    const Y = at(i), base = Math.min(n, o.was?.[i] ?? n), gone = o.gone?.[i] ?? 0, lost = (gone - n) * w - seam;
-    f.cell(x, Y, w, b, blend(C.wash2, C.rest, 0.4), { r, a, id: `line${i}` }); // the lines of a note stay the same things from page to page
-    if (lost > 1) f.cell(left + ((gone + n) / 2) * w + seam / 2, Y, lost, b, C.no, { r, a });
-    if (base > 0.005) f.cell(left + (base * w) / 2, Y, base * w, b, C.lit(D, o.on ?? 0.55), { r, a, id: `said${i}` });
-    if ((n - base) * w > seam) f.box(left + ((base + n) / 2) * w + seam / 2, Y, (n - base) * w - seam, b, r, C.lit(D, 1), a);
-  });
-}
-/** Several notes in one slot: a line is as bright as there are words whose note reaches so far, so its end is no longer clear. `there` is how much of each note shows. */
-export function blurred(f: Frame, s: Play, x: number, y: number, w: number, h: number, notes: number[][], there: number[], a = 1) {
-  const C = s.C, { b, r, at } = lines(y, h, notes[0].length), left = x - w / 2, all = Math.max(1e-6, there.reduce((p, q) => p + q, 0)), shown = clamp(all);
-  notes[0].forEach((_, i) => {
-    f.cell(x, at(i), w, b, blend(C.wash2, C.rest, 0.4), { r, a, id: `line${i}` });
-    const ends = notes.map((n, k) => ({ v: n[i], k })).sort((p, q) => q.v - p.v); let sum = 0;
-    for (const { v, k } of ends) { sum += there[k]; if (there[k] > 0.004) f.cell(left + (v * w) / 2, at(i), v * w, b, C.lit(D, (sum / all) ** 1.25 * shown), { r, a, id: k ? undefined : `said${i}` }); }
-  });
-}

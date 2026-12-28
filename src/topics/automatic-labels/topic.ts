@@ -27,6 +27,6 @@ export default {
     { title: "Neurons as an Interpretable Basis", href: "https://www.goodfire.com/research/neurons-as-an-interpretable-basis", by: "Tigges et al., Goodfire", year: 2026 },
     { title: "Describing units in words", href: "https://github.com/stdlogits/neuron-lens/blob/main/docs/findings/labels.md", by: "Neuron Lens", year: 2026 },
   ],
-  near: ["neuron", "mixed-neurons", "neuron-lens", "feature"],
+  near: ["neuron", "superposition", "neuron-lens", "feature"],
   scene: () => import("./scene"),
 } satisfies Topic;

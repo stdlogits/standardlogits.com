@@ -54,7 +54,7 @@ function score(s: Play) {
     const side = measure("OV", s.small, 600) + s.small * 1.2, pitch = Math.min((w - side) / 24, (h - 2 * head) / 6.9, 48), x0 = (w - side - pitch * 24) / 2 + side, block = head + 3 * pitch, gap = Math.min(h - 2 * block, pitch * 1.3), y0 = (h - 2 * block - gap) / 2;
     return { pitch, names, side: x0 - s.small * 0.7, at: (m: number, r: number, l: number) => ({ x: x0 + (l + 0.5) * pitch, y: y0 + m * (block + gap) + head + (r + 0.5) * pitch }), name: (m: number) => ({ x: x0 + pitch * 0.2, y: y0 + m * (block + gap) + names * 0.55 }), align: -1 as const, row: (m: number, r: number) => ({ x: w / 2, y: y0 + m * (block + gap) + head + (r + 0.5) * pitch, w: pitch * 24, h: pitch }) };
   }
-  const pitch = Math.min((h - head) / 24, w / 9), across = Math.min(w / 7.4, pitch * 2.4), xs = [w / 2 - across * 1.85, w / 2 + across * 1.85], z = fitting([names, s.small], (k) => measure("Inkling-2 Mini", k, 600) <= across * 3.5), y0 = head + (h - head - pitch * 24) / 2;
+  const pitch = Math.min((h - head) / 24, w / 9), across = Math.min(w / 7.4, pitch * 2.4), xs = [w / 2 - across * 1.85, w / 2 + across * 1.85], z = fitting([names, s.small], (k) => measure("Inkling 2 Mini", k, 600) <= across * 3.5), y0 = head + (h - head - pitch * 24) / 2;
   return { pitch: Math.min(pitch, across), names: z, side: null, at: (m: number, r: number, l: number) => ({ x: xs[m] + (r - 1) * across, y: y0 + (l + 0.5) * pitch }), name: (m: number) => ({ x: xs[m], y: names * 0.6 }), align: 0 as const, row: (m: number, r: number) => ({ x: xs[m] + (r - 1) * across, y: y0 + pitch * 12, w: across, h: pitch * 24 }) };
 }
 const KINDS = [["OV neurons", "ov-neuron"], ["K neurons", "k-and-q-neurons"], ["Q neurons", "k-and-q-neurons"]] as const, COUNTS = [["49,152", "36,864", "36,864"], ["", "49,152", "147,456"]], ABOUT = [["2,048 in each of the 24 layers.", "2,048 in each of the 18 Gated DeltaNet layers. The 6 gated attention layers have none.", "2,048 in each of the 18 Gated DeltaNet layers. The 6 gated attention layers have none."], ["All 24 layers gate the attention output.", "Goodfire trained 2,048 per layer.", "Goodfire trained 6,144 per layer."]];
@@ -95,10 +95,12 @@ export default {
 
     // The K neuron stands where the thread leaves, the Q neuron where it arrives. At the end the three are among layer 20's.
     const col = flow(lin(p4, 0.04, 0.46)), small = S.pitch * 0.66, foot = 0.16, away = 1 - smooth(lin(p3, 0, 0.22)), both = [along(way, foot), along(way, 1 - foot)];
+    // Under a narrow arch there is no room for their names: the line under the title has their signs.
+    const named = smooth(s.to("named", both[1].x - both[0].x - 2 * d * 0.95 - measure("K neuron", s.small) - measure("Q neuron", s.small) > s.small * 0.8 ? 1 : 0, 0.3));
     both.forEach((q, i) => {
       const id = i ? "q" : "k", end = S.at(0, 1 + i, 20), up = settle(lin(p1, 0.2 + 0.24 * i, 0.66 + 0.24 * i)), x = p4 > 0 ? lerp(top.x, end.x, col) : q.x, y = p4 > 0 ? lerp(top.y, end.y, col) : q.y, z = p4 > 0 ? small * 1.2 * smooth(lin(p4, 0.08, 0.34)) : d * 1.36 * up * away * (1 + 0.1 * s.at(id));
       f.of(id, () => tri(f, !i, x, y, z, blue, { id: i ? "query35" : "key35" }));
-      const a = smooth(lin(p1, 0.5 + 0.24 * i, 0.8 + 0.2 * i)) * away; if (a > 0) label(f, `kind-${id}`, i ? "Q neuron" : "K neuron", q.x + (i ? -1 : 1) * d * 0.95, q.y + d * 0.1, s, { align: i ? 1 : -1, a });
+      const a = smooth(lin(p1, 0.5 + 0.24 * i, 0.8 + 0.2 * i)) * away * named; if (a > 0) label(f, `kind-${id}`, i ? "Q neuron" : "K neuron", q.x + (i ? -1 : 1) * d * 0.95, q.y + d * 0.1, s, { align: i ? 1 : -1, a });
     });
     { const home = S.at(0, 0, 20), x = lerp(top.x, home.x, col), y = lerp(top.y, home.y, col), z = lerp(d * settle(lin(rise, 0.26, 0.5)) * (1 + 0.1 * s.at("v")), small, col);
       f.of("v", () => unit(f, "ov", x, y, z, C.lit(D, lerp(1, 0.2, dark)), { id: "ov549" }));
@@ -106,11 +108,11 @@ export default {
       STATES.forEach((t, k) => { const a = k ? smooth(ins[k] * 3 - 2) : smooth(ins[0] * 3 - 2); if (a > 0) f.word(`name${t.id}`, t.name, top.x, top.y - lerp(A.name, M.name, e3), { size: s.big, weight: 600, display: true, tone: dark > 0.5 ? "ink3" : "ink", a: a * said }); }); }
 
     // The next word.
-    if (here > 0) { const p = s.to("p", dark > 0.5 && p3 <= 0 ? data.off : now.next[0][1], 0.5), word = now.next[0][0]; next(f, s, `says-${word}`, word, p, says, { size, show: s.still ? 1 : flow(smooth(lin(rise, 0.74, 1))), a: here * smooth(rise * 5 - 3) * lerp(1, lerp(0.3, 1, full), smooth(lin(p3, 0.8, 1))), id: "answer" }); }
+    if (here > 0) { const p = s.to("p", dark > 0.5 && p3 <= 0 ? data.off : now.next[0][1], 0.5), word = now.next[0][0]; next(f, s, `says-${word}`, word, p, says, { size, show: s.still ? 1 : flow(smooth(lin(rise, 0.74, 1))), a: here * smooth(rise * 5 - 3), said: smooth(full), id: "answer" }); }
 
     // The two models.
     if (p4 > 0) for (let m = 0; m < 2; m += 1) {
-      const n = S.name(m), a = smooth(lin(p4, 0.44 + 0.2 * m, 0.68 + 0.2 * m)); label(f, `model${m}`, m ? "Inkling-2 Mini" : "Qwen3.5-2B", n.x, n.y, s, { strong: true, size: S.names, align: S.align, a });
+      const n = S.name(m), a = smooth(lin(p4, 0.44 + 0.2 * m, 0.68 + 0.2 * m)); label(f, `model${m}`, m ? "Inkling 2 Mini" : "Qwen3.5-2B", n.x, n.y, s, { strong: true, size: S.names, align: S.align, a });
       for (let r = 0; r < 3; r += 1) {
         if (S.side !== null) label(f, `row${m}${r}`, ["OV", "K", "Q"][r], S.side, S.at(m, r, 0).y, s, { align: 1, a });
         for (let l = 0; l < 24; l += 1) {

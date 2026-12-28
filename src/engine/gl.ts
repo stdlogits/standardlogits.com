@@ -96,7 +96,7 @@ void main() {
   vec2 n = normalize(vec2(-d.y, d.x));
   side = s * half_; end = min(t - form.y, form.z - t) * fast;
   // A stream is cut straight where it goes on in another, or into a thing; its front is round while it is on its way.
-  if (woven > 0.5) end = min(form.y < 0.0005 ? 999.0 : (t - form.y) * fast, form.z > 0.9995 ? 999.0 : (form.z - t) * fast);
+  if (woven > 0.5 || yarn.w > 0.5) end = min(form.y < 0.0005 ? 999.0 : (t - form.y) * fast, form.z > 0.9995 ? 999.0 : (form.z - t) * fast);
   rest = vec2(more.y > 0.0 ? along / more.y : 9.0, more.z > 0.0 ? (whole - along) / more.z : 9.0);
   if (dashed < 0.5) along += yarn.y;
   kind = vec4(big, yarn.x, woven, 0.0);
@@ -120,10 +120,10 @@ vec4 silk(float r) {
     float own = clamp((0.34 + 0.3 * g * g - d) * dpr + 0.5, 0.0, 1.0) * clamp((0.68 + 0.6 * g * g) * dpr, 0.0, 1.0) * mix(0.25, 1.0, smoothstep(-0.7, 0.9, sin(run * 0.0105 + f * 50.0) + 0.6 * sin(run * 0.024 + h * 50.0)));
     hair = max(hair, own * ends);
     float each = 130.0 + 190.0 * f, q = (fract((along - time * (20.0 + 12.0 * h)) / each + g) - 0.5) * each, big = 0.6 + 0.8 * h * h * h + 0.022 * min(kind.x, 26.0);
-    bead = max(bead, clamp((big - length(vec2(q, d))) * dpr + 0.5, 0.0, 1.0) * ends * step(0.45, f));
+    bead = max(bead, clamp((big - length(vec2(q, d))) * dpr + 0.5, 0.0, 1.0) * ends * step(0.45, f) * dark); // only in the dark: on white they would be specks of dirt
   }
   float edge = clamp((r - abs(side)) * dpr + 0.5, 0.0, 1.0), melt = clamp(min(rest.x, rest.y) * 1.4 - 0.2, 0.0, 1.0);
-  vec3 ground = mix(paper, ink.rgb, clamp(mix(0.44, 0.28, dark) + mix(0.3, 0.26, dark) * (tight - 1.0) + 0.4 * lit, 0.0, 1.0)), star = mix(ink.rgb * 0.7, mix(ink.rgb, vec3(1.0), 0.72), dark);
+  vec3 ground = mix(paper, ink.rgb, clamp(mix(0.44, 0.28, dark) + mix(0.3, 0.26, dark) * (tight - 1.0) + 0.4 * lit, 0.0, 1.0)), star = mix(ink.rgb, vec3(1.0), 0.72);
   return vec4(mix(mix(ground, ink.rgb, hair), star, bead), max(edge * melt, edge * max(hair, bead)));
 }
 void main() {

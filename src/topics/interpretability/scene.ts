@@ -107,10 +107,10 @@ export default {
     if (s.step === 0) for (const [i, k] of [[OWL, 1], [DAY, 2]] as const) f.part({ id: `word${i}`, ...chip(i), name: `Was it “${SAID[i]}”?`, note: s.touch ? undefined : "Press to replace this word.", press: () => s.go(k) });
     if (s.step === 1) f.part({ id: `word${OWL}`, ...chip(OWL), name: `“${st.who}”`, note: s.touch ? undefined : "Press to replace this word.", press: () => turn("who", WHO.slice(1).map(([w]) => w)) });
     if (s.step === 2) f.part({ id: `word${DAY}`, ...chip(DAY), name: `“${st.when}”`, note: s.touch ? undefined : "Press to change it.", press: () => turn("when", WHEN) });
-    if (s.step === 3) {
-      const a = smooth(lin(p3, 0.8, 1)), m = (layerAt(0) + layerAt(LAYERS - 1)) / 2, span = each * LAYERS, size = fitting([s.big, s.small], (q) => measure("Transformer", q, 600) + q * 1.8 < (wide ? W : span));
+    if (p3 > 0.5) {
+      const a = smooth(lin(p3, 0.78, 1)), m = (layerAt(0) + layerAt(LAYERS - 1)) / 2, span = each * LAYERS, size = fitting([s.big, s.small], (q) => measure("Transformer", q, 600) + q * 1.8 < (wide ? W : span));
       label(f, "model", "Transformer", wide ? air * 1.6 : m, wide ? layerAt(LAYERS - 3.5) : (across(1) + across(2)) / 2, s, { strong: true, size, align: wide ? -1 : 0, opens: true, glass: true, a });
-      f.part({ id: "model", x: wide ? W / 2 : m, y: wide ? m : H / 2, w: wide ? W : span, h: wide ? span : H, round: 12, name: "Transformer", note: "The vector of “day”. Attention in layer 15 moves it to the last token.", to: "transformer" });
+      if (s.step === 3) f.part({ id: "model", x: wide ? W / 2 : m, y: wide ? m : H / 2, w: wide ? W : span, h: wide ? span : H, round: 12, name: "Transformer", note: "The vector of “day”. Attention in layer 15 moves it to the last token.", to: "transformer" });
     }
   },
 } satisfies Scene;

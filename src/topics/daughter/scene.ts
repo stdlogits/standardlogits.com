@@ -156,9 +156,9 @@ export default {
         const goes = over4.get(i), p = goes === undefined ? put.at[i] : { x: lerp(put.at[i].x, chat.askAt(talk, goes), lands), y: lerp(put.at[i].y, chat.ask, lands) }, off = p4 > 0 && goes === undefined ? smooth(stagger(clamp(p4 / 0.62), 1 - i / long, 0.45)) : 0, come = page > 0 ? (s.still ? 1 : smooth(clamp((s.t - 0.9 - i * 0.16) / 0.5))) * page : smooth((pen - i) / 0.6), near = s.at(`zi${i}`), quiet = s.to(`q${i}`, look !== undefined && look !== i ? 1 : 0, 0.24);
         if (come <= 0.004 || off > 0.99 || p4 >= 1) return;
         f.word(`v${i}`, z, p.x + off * off * (wide ? 90 : 40) * (1 + 0.5 * Math.sin(i * 2.4)), p.y - off * (wide ? 46 : 22) * (1 + 0.4 * Math.cos(i * 1.7)), { size: (goes === undefined ? put.size * (1 - 0.3 * off) : lerp(put.size, chat.q, lands)) * lerp(1.3, 1, come) * (1 + 0.07 * near), tone: quiet > 0.5 ? "ink2" : "ink", a: come * there * (1 - off) * (1 - 0.3 * quiet), turn: off * 0.7 * Math.sin(i * 1.9 + 0.6), song: true });
-        const en = MEANS.get(z);
-        // Where the characters stand close, only the one that is looked at says what it means.
-        if (wide && !up && en && !MARKS.test(z)) label(f, `g${i}`, en, p.x, p.y + put.size * 0.62 + s.small * 0.75, s, { a: smooth((come - 0.5) * 2) * there * said * (put.size > 46 ? 1 - 0.5 * quiet : Math.max(near, look === i ? 1 - quiet : look === undefined && now === i ? 1 : 0)), near });
+        const en = MEANS.get(z), tells = s.to(`tells${i}`, look === undefined && now === i ? 1 : 0, 0.3);
+        // Where the characters stand close, only the one that is looked at says what it means, or the one that is being written.
+        if (wide && !up && en && !MARKS.test(z)) label(f, `g${i}`, en, p.x, p.y + put.size * 0.62 + s.small * 0.75, s, { a: smooth((come - 0.5) * 2) * there * said * (put.size > 46 ? 1 - 0.5 * quiet : Math.max(near, look === i ? 1 - quiet : 0, tells)), near });
         if (s.step === 3 && done) f.part({ id: `zi${i}`, x: p.x, y: p.y, w: put.size * (wide ? 1.1 : 1.06), h: put.size * (wide ? 1.12 : 1.7), round: put.size * 0.2, name: en ? `${z}, ${en}` : z, press: () => { st.look = st.look === i ? undefined : i; }, on: look === i });
       });
       english(v.en, "en", page > 0 ? page * (s.still ? 1 : smooth((s.t - 0.9 - long * 0.16) / 0.6)) : there * said * smooth((pen - long + 0.2) / 0.9));

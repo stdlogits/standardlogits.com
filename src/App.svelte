@@ -106,7 +106,7 @@
     {/if}
   </main>
 </div>
-<div class="ride pressed"><div class="pads" bind:this={pads}></div></div>
+<div class="ride pressed" class:under={page.kind === "topic" || page.kind === "contribute"}><div class="pads" bind:this={pads}></div></div>
 <Card />
 <Search />
 

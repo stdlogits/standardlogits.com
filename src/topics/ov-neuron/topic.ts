@@ -15,7 +15,7 @@ export default {
   symbols: [
     { tex: "\\part{one}{z_n} \\, o_n", says: "activation z times output vector o. O and V are the head’s output and value matrices." },
     { tex: "y = \\sum_n \\part{one}{z_n} \\, o_n", says: "the head’s output is the sum over its OV neurons" },
-    { tex: "z_{72} = 0, \\; z_{51} = 8.6", says: "the “she” neuron’s activation is moved to the “he” neuron" },
+    { tex: "z_{72} = 0, z_{51} = 8.6", says: "the “she” neuron’s activation is moved to the “he” neuron" },
     { tex: "24 \\times 2,048 = 49,152", says: "24 layers with 2,048 OV neurons each" },
   ],
   explore: [{ label: "Neuron Lens", href: "https://neuron-lens.com/qwen3.5-2b/L21/ov72" }],

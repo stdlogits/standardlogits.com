@@ -1,8 +1,8 @@
-// The texts a neuron fires in, and where they stand: under each other with the lit words in one column, so that one
-// bundle of strings can come down through them to the neuron. In a flat room the neuron stands beside them.
+// The texts a neuron fires in, the model that reads them, and the label it writes. Across a wide room they stand in this
+// order, with the ends of the texts in one line; in a high room under each other, with the lit words in one column.
 
 import { SLOT } from "../../engine/kit";
-import { clamp, fitting, lerp } from "../../engine/maths";
+import { clamp, fitting } from "../../engine/maths";
 import { measure } from "../../engine/measure";
 import type { Play } from "../../engine/play";
 
@@ -26,36 +26,41 @@ export const FEET: Text[] = [
   { left: "events like", word: "foot", right: "plant", all: "it’s helpful to look at metrics at key events like foot plant and ball" },
 ];
 export const SETS = [PARTING, PAIR, FEET];
+/** What Claude calls the two neurons, and what the second one is about. */
+export const LABEL = "separation and being apart", WRONG = "plants and vegetation", RIGHT = "feet";
 
 /** In shares of the text size: how high a chip is, the room beside its word, and the gap to the words around it. */
 export const { tall: CHIP, pad: PAD, gap: GAP } = SLOT;
-
-export interface Place {
-  /** The text's size, the middle of the column of lit words, each line's height, and each chip's width. */
-  z: number; X: number; y: number[]; w: number[];
-  disc: { x: number; y: number; d: number };
-  /** The texts are beside the neuron, and where the last line ends. */
-  flat: boolean; end: number;
-}
 const chip = (t: Text) => measure(t.word, 1, 600) + 2 * PAD;
-/** How far the texts of a set reach to the left and to the right of the column, in their size. */
-const reach = (set: Text[]) => [Math.max(...set.map((t) => measure(t.left, 1) + GAP + chip(t) / 2)), Math.max(...set.map((t) => measure(t.right, 1) + GAP + chip(t) / 2))];
+const before = (t: Text) => measure(t.left, 1) + GAP + chip(t) / 2, after = (t: Text) => measure(t.right, 1) + GAP + chip(t) / 2;
 
-export function place(s: Play, texts: Text[]): Place {
-  const { w, h, wide } = s, flat = wide && h < 285, n = texts.length, all = SETS.map(reach), [L, R] = reach(texts), tail = chip(texts[n - 1]) / 2 + GAP + measure(texts[n - 1].right, 1);
-  const LL = Math.max(...all.map(([l]) => l)), RR = Math.max(...all.map(([, r]) => r)), m = clamp(s.word * 1.7, 28, 46), d = flat ? measure("separation and being apart", s.big, 600) : m + s.big * 2.1, gap = flat ? 56 : 0;
-  // One size for all the texts of the page.
-  const z = fitting([s.text, s.big, s.small], (k) => (flat ? (LL + RR) * k + gap + d <= w : wide ? 2 * Math.max(LL, RR) * k <= w : all.every(([l, r]) => (l + r) * k <= w + 6)) && (CHIP + 3.6) * k + (flat ? 16 : d + 20) <= h), ws = texts.map((t) => chip(t) * z);
-  if (flat) {
-    const x0 = (w - (LL + RR) * z - gap - d) / 2, pitch = Math.min(z * 2.3, (h - 16 - CHIP * z) / 2), top = (h - 14 - pitch * (n - 1)) / 2;
-    return { z, X: x0 + LL * z, y: texts.map((_, i) => top + i * pitch), w: ws, disc: { x: w - x0 - d / 2, y: h / 2 - 4, d: m }, flat, end: x0 + (LL + tail) * z };
-  }
-  const free = h - d - CHIP * z - 4, pitch = clamp(free / (n - 1 + 0.9), 1.8 * z, 2.7 * z), room = Math.min(free - pitch * (n - 1), h * 0.24), sum = CHIP * z + pitch * (n - 1) + room + d, top = (h - sum) / 2 + (CHIP * z) / 2;
-  const X = wide ? w / 2 : (w - (L + R) * z) / 2 + L * z;
-  return { z, X, y: texts.map((_, i) => top + i * pitch), w: ws, disc: { x: w / 2, y: (h + sum) / 2 - d + m / 2, d: m }, flat, end: X + tail * z };
+export interface Line { X: number; y: number; w: number; x0: number; x1: number }
+export interface Plan {
+  /** The size of the texts, and each set's lines: the middle of the lit word, its chip's width, and where the line begins and ends. */
+  z: number; sets: Line[][];
+  /** The model at first and later: the middle of its head, and how high it is. */
+  bot: { x: number; y: number; H: number }[];
+  /** The label at first and later: where it begins (across) or its middle (in a high room), and its size. */
+  tag: { x: number; y: number; z: number }[];
+  /** The neuron at first, and in a wide room where the texts end. */
+  one: { x: number; y: number; d: number }; end: number;
 }
-/** From one place to another. */
-export const between = (a: Place, b: Place, u: number): Place => {
-  const m = (p: number, q: number) => lerp(p, q, u), n = Math.max(a.y.length, b.y.length), each = (p: number[], q: number[]) => Array.from({ length: n }, (_, i) => m(p[Math.min(i, p.length - 1)], q[Math.min(i, q.length - 1)]));
-  return { ...a, end: m(a.end, b.end), z: m(a.z, b.z), X: m(a.X, b.X), y: each(a.y, b.y), w: each(a.w, b.w), disc: { x: m(a.disc.x, b.disc.x), y: m(a.disc.y, b.disc.y), d: m(a.disc.d, b.disc.d) } };
-};
+export function plan(s: Play): Plan {
+  const { w, h, wide, big, word } = s, name = Math.max(measure(LABEL, 1, 600), measure(WRONG, 1, 600) + 1.24);
+  if (wide) {
+    const z0 = word, long = measure(LABEL, z0, 600), H0 = Math.min(h * 0.66, w * 0.24, 230), d = clamp(z0 * 1.95, 34, 58), hop0 = clamp((w - d - H0 * 0.96 - long) / 2, 28, w * 0.13), a = (w - d - H0 * 0.96 - long - 2 * hop0) / 2;
+    const H1 = Math.min(h * 0.5, w * 0.13, 190), most = Math.max(...SETS.flat().map((t) => before(t) + after(t))), z = fitting([big, s.small], (k) => most * k + H1 * 0.96 + name * big + 2 * Math.max(40, w * 0.05) <= w && 3 * 1.7 * k <= h), H = clamp((w - most * z - name * big - 48) / 0.96, 56, H1), hop = clamp((w - most * z - H * 0.96 - name * big) / 2, 24, w * 0.12), x0 = (w - most * z - H * 0.96 - name * big - 2 * hop) / 2, end = x0 + most * z, pitch = clamp(h * 0.17, z * 1.75, z * 3);
+    return {
+      z, end, sets: SETS.map((set) => set.map((t, i) => { const X = end - after(t) * z; return { X, y: h / 2 + (i - (set.length - 1) / 2) * pitch, w: chip(t) * z, x0: X - before(t) * z, x1: end }; })),
+      bot: [{ x: a + d + hop0 + H0 * 0.48, y: h / 2, H: H0 }, { x: end + hop + H * 0.48, y: h / 2, H }],
+      tag: [{ x: a + d + H0 * 0.96 + 2 * hop0, y: h / 2, z: z0 }, { x: end + 2 * hop + H * 0.96, y: h / 2, z: big }], one: { x: a + d / 2, y: h / 2, d },
+    };
+  }
+  const H0 = Math.min(h * 0.4, w * 0.24 + 60, 230), d = clamp(word * 1.95, 32, 54), hop0 = clamp((h - d - H0 - big * 1.6) / 2, 20, 74), y0 = (h - d - H0 - big * 1.6 - 2 * hop0) / 2;
+  const z = fitting([word, big, s.small], (k) => SETS.every((set) => (Math.max(...set.map(before)) + Math.max(...set.map(after))) * k <= w + 6)), H = Math.min(h * 0.3, w * 0.4, 190), pitch = clamp((h - H - big * 1.9 - CHIP * z) * 0.27, z * 1.75, z * 2.7), hop = clamp((h - CHIP * z - 2 * pitch - H - big * 1.9) / 2, 16, 64), top = (h - CHIP * z - 2 * pitch - H - big * 1.9 - 2 * hop) / 2, last = top + (CHIP * z) / 2 + 2 * pitch, foot = last + (CHIP * z) / 2 + hop + H;
+  return {
+    z, end: 0, sets: SETS.map((set) => { const L = Math.max(...set.map(before)), R = Math.max(...set.map(after)), X = (w - (L + R) * z) / 2 + L * z; return set.map((t, i) => ({ X, y: last - (set.length - 1 - i) * pitch, w: chip(t) * z, x0: X - before(t) * z, x1: X + after(t) * z })); }),
+    bot: [{ x: w / 2, y: y0 + d + hop0 + H0 * 0.48, H: H0 }, { x: w / 2, y: foot - H * 0.52, H }],
+    tag: [{ x: w / 2, y: y0 + d + H0 + 2 * hop0 + big * 0.8, z: big }, { x: w / 2, y: foot + hop + big * 0.95, z: big }], one: { x: w / 2, y: y0 + d / 2, d },
+  };
+}

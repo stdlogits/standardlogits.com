@@ -25,15 +25,15 @@ export default {
     const from = ((tall ? s.h : s.w) - head - n * (long + seam)) / 2 + (tall ? 0 : long * 0.2), chip = { x: tall ? s.w / 2 : from + W / 2, y: tall ? from + H / 2 : s.h / 2 };
     if (p1 < 1) f.of("list", () => {
       const cells = Array.from({ length: n }, (_, i) => {
-        const z = head + seam + i * (long + seam) + long / 2, u = flow(stagger(lin(p1, 0, 0.45), 1 - i / Math.max(1, n - 1), 0.5)), at = lerp(z, head / 2, u), l = long * lerp(1, 0.5, u);
-        return { x: tall ? chip.x : from + at, y: tall ? from + at : chip.y, w: tall ? thick : l, h: tall ? l : thick, u, a: (1 - smooth((i - n + 2.8) / 2.6)) * (1 - smooth(u * 2 - 1)) };
+        const z = head + seam + i * (long + seam) + long / 2, t = stagger(lin(p1, 0, 0.45), 1 - i / Math.max(1, n - 1), 0.5), u = flow(t), at = lerp(z, head / 2, u), l = long * lerp(1, 0.5, u);
+        return { x: tall ? chip.x : from + at, y: tall ? from + at : chip.y, w: tall ? thick : l, h: tall ? l : thick, t, a: (1 - smooth((i - n + 2.8) / 2.6)) * (1 - smooth(u * 2 - 1)) };
       });
       // On the way from the page about tokens its first word goes under this one, its others become numbers, the cut in the last one closes, and the rest of the list comes out from under that.
       f.cell(chip.x, chip.y, W, H, C.wash2, { r: F * 0.5, a: 0, id: "w0" });
       for (let i = n - 1; i >= 0; i -= 1) { const q = cells[i]; f.cell(q.x, q.y, q.w, q.h, blend(C.wash2, C.ink, s.at(`v${i}`) * 0.08), { r: F * 0.3, a: q.a, id: i === 0 ? "w2" : i === 1 ? "answer" : `v${i}` }); }
       f.cell(cells[1].x, cells[1].y, 1, cells[1].h, C.paper, { a: 0, id: "cut" });
       cells.forEach((q, i) => {
-        f.word(`v${i}`, say(data.owl[i]), q.x, q.y, { size: F, tone: "ink", a: q.a * (1 - smooth(q.u * 4)) });
+        f.word(`v${i}`, say(data.owl[i]), q.x, q.y, { size: F, tone: "ink", a: q.a * (1 - smooth(q.t / 0.36)) });
         if (s.step === 0 && q.a > 0.3) f.part({ id: `v${i}`, x: q.x, y: q.y, w: tall ? thick : long, h: tall ? long : thick, round: F * 0.3, name: `Entry ${i + 1} of 2,048`, note: "A learned value. Single entries of an embedding rarely mean anything by themselves.", to: "residual-stream" });
       });
     });
@@ -72,7 +72,7 @@ export default {
       const qx = to ? s.to(`x${j}`, to[0], 0.5) : 0, qy = to ? s.to(`y${j}`, to[1], 0.5) : 0, qa = to ? s.to(`a${j}`, mine || ring[j] ? 1 : 0, mine || ring[j] ? 0.35 : 0.2) * (st.young?.includes(j) ? smooth(lin(walk, 0.25, 0.6)) : 1) : 0;
       const far = named ? Math.hypot(here(j).x - centre.x, here(j).y - centre.y) / Math.hypot(s.w, s.h) : 0, come = mine ? 1 : flow(stagger(lin(p1, 0.56, 1), clamp(far * 1.4), 0.5));
       // On the way in, the map grows round the picked word.
-      const m = named ? here(j) : { x: centre.x + (to?.[0] ?? 0) * 0.5, y: centre.y + (to?.[1] ?? 0) * 0.5 }, out = 1 + e2 * 0.7, mx = to ? m.x : lerp(centre.x, cx, e2) + (m.x - centre.x) * out, my = to ? m.y : lerp(centre.y, cy, e2) + (m.y - centre.y) * out;
+      const m = named ? here(j) : { x: centre.x + (to?.[0] ?? 0) * 0.5, y: centre.y + (to?.[1] ?? 0) * 0.5 }, out = 1 + e2 * 0.36, mx = to ? m.x : lerp(centre.x, cx, e2) + (m.x - centre.x) * out, my = to ? m.y : lerp(centre.y, cy, e2) + (m.y - centre.y) * out;
       const gx = lerp(mx, cx + qx, to ? e2 : 0), gy = lerp(my, cy + qy, to ? e2 : 0), z1 = lerp(size, lerp(small, big, turn), to ? e2 : 0), z = mine ? lerp(F, z1, e1) : z1, a = (to ? lerp(named ? 1 : 0, qa, named ? e2 : smooth(e2 * 1.6 - 0.6)) : 1 - smooth(e2 * 2.2)) * come * (1 - (mine ? parted : gone));
       if (a <= 0.004 || (p1 === 0 && !mine)) continue;
       const x = (mine ? px * e1 : px) + (mine ? lerp(chip.x, gx, e1) : lerp(lerp(centre.x, gx, 0.86), gx, come)), y = (mine ? py * e1 : py) + (mine ? lerp(chip.y, gy, e1) : lerp(lerp(centre.y, gy, 0.86), gy, come)), near = s.at(`w:${j}`), name = WORDS[j][0], w = mine ? lerp(W, wide(name, z, 600), e1) : wide(name, z, on > 0.5 ? 600 : 500), h = z * TALL;
@@ -102,10 +102,10 @@ export default {
       if (slide > 0) step(pitch * slide, 1);
       if (again < 0.16) step(pitch, 1, 1 - smooth(again / 0.16));
       seats.forEach(([sx, sy], k) => {
-        const start = k % 2 === 0, final = k === 3, up = start ? smooth(lin(p3, 0.13, 0.28)) : flow(lin(p3, final ? 0.8 : 0.44, final ? 0.94 : 0.56)), x = sx + (start ? px + 0.3 * s.w : 0), y = sy + (start ? py + 0.24 * s.h : 0);
+        const start = k % 2 === 0, final = k === 3, t = start ? lin(p3, 0.13, 0.28) : lin(p3, final ? 0.77 : 0.42, final ? 0.96 : 0.6), up = start ? smooth(t) : flow(t), x = sx + (start ? px + 0.3 * s.w : 0), y = sy + (start ? py + 0.24 * s.h : 0);
         const swap = final ? again : lin(again, k * 0.07, k * 0.07 + 0.2), pop = final && again < 1 ? (again < 0.5 ? 1 - smooth(again / 0.16) : flow(lin(again, 0.66, 0.88))) : 1, there = up * pop;
         if (there <= 0) return;
-        const z = start ? Z : Z * lerp(0.75, 1, there), text = swap < 0.5 ? old[k] : set[k], tw = lerp(wide(old[k], z, final ? 600 : 500), wide(set[k], z, final ? 600 : 500), final ? (swap < 0.5 ? 0 : 1) : flow(swap)), a = still * smooth(there * 1.6);
+        const z = start ? Z : Z * lerp(0.75, 1, there), text = swap < 0.5 ? old[k] : set[k], tw = lerp(wide(old[k], z, final ? 600 : 500), wide(set[k], z, final ? 600 : 500), final ? (swap < 0.5 ? 0 : 1) : flow(swap)), a = still * smooth(t * 1.5) * smooth(pop * 1.6);
         // On the page about logits the lit one becomes the best word's bar, and the others its rows and the empty place in the text.
         f.of(`seat${k}`, () => f.cell(x, y, tw, z * TALL, final ? blend(violet, C.ink, s.at("seat3") * 0.12) : C.wash2, { r: z * 0.5, a, id: ["slot", "row1", "row2", "answer"][tall && k < 2 ? 1 - k : k] }));
         f.word(`seat${k}`, text, x, y, { size: z, weight: final ? 600 : 500, tone: final ? "paper" : "ink", a: a * (final ? 1 : smooth(Math.abs(swap - 0.5) * 3 - 0.1)) });

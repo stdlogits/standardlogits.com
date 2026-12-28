@@ -8,6 +8,7 @@ import { pct, type Curve, type Rect } from "../../engine/kit";
 import { clamp, lerp, smooth } from "../../engine/maths";
 import { measure } from "../../engine/measure";
 import type { Play } from "../../engine/play";
+import { startOf } from "../circuit/answer";
 
 export interface Spot { x: number; y: number }
 /** Layer 20 of 24, where the neurons for places are, and layer 22, where the clock is read. */
@@ -31,12 +32,12 @@ export const CHIP = 1.95;
 /** How wide a word and its chance need to be on one chip. */
 export const saysW = (word: string, p: string, size: number) => measure(word, size, 600) + measure(p, size) + size * 2.1;
 export const mixed = (a: Rect, b: Rect, u: number): Rect => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, w: a.w + (b.w - a.w) * u, h: a.h + (b.h - a.h) * u });
-/** The next word on a chip that is filled as far as the word is likely. Its number stands at the chip's end, and inside the fill where the fill reaches that far. */
-export function says(f: Frame, s: Play, key: string, word: string, p: number, r: Rect, o: { size: number; a?: number; show?: number; id?: string }) {
-  const { size } = o, a = o.a ?? 1, grow = clamp(o.show ?? 1), pad = size * 0.72, x = r.x - r.w / 2, full = r.w * clamp(p) * grow, over = smooth((clamp(p) * grow - 0.55) / 0.2), c = s.C.ramp(1), text = pct(p), nw = measure(text, size), ww = measure(word, size, 600);
+/** The next word on a chip that is filled as far as the word is likely. Its number stands at the chip's end, and inside the fill where the fill reaches that far. `said`: how much of the word is there, and of its number, while another takes its place. */
+export function says(f: Frame, s: Play, key: string, word: string, p: number, r: Rect, o: { size: number; a?: number; show?: number; said?: number; id?: string }) {
+  const { size } = o, a = o.a ?? 1, seen = a * (o.said ?? 1), grow = clamp(o.show ?? 1), pad = size * 0.72, x = r.x - r.w / 2, full = r.w * clamp(p) * grow, over = smooth((clamp(p) * grow - 0.55) / 0.2), c = s.C.ramp(1), text = pct(p), nw = measure(text, size), ww = measure(word, size, 600);
   f.box(r.x, r.y, r.w, r.h, size * 0.5, s.C.wash2, a);
   if (full > 0.5) f.cell(r.x, r.y, r.w, r.h, blend(blend(s.C.paper, c, 0.42), c, over), { r: size * 0.5, a, cut: r.w - full, id: o.id });
-  f.word(key, word, x + pad, r.y, { size, weight: 600, align: -1, tone: over > 0.5 ? "paper" : "ink", a });
+  f.word(key, word, x + startOf(r.w * clamp(p), size, pad, r.w - pad - nw - size * 0.3 - ww), r.y, { size, weight: 600, align: -1, tone: over > 0.5 ? "paper" : "ink", a: seen });
   const inside = full - pad * 0.7 >= pad + ww + size * 0.25 + nw ? smooth((full - (r.w - pad - nw - size * 0.9)) / (size * 0.7)) : 0;
-  f.word(`${key}%`, text, x + lerp(r.w - pad, full - pad * 0.7, inside), r.y, { size, align: 1, tone: inside > 0.5 && over > 0.5 ? "paper" : "ink2", a: a * smooth(grow * 2 - 1) });
+  f.word(`${key}%`, text, x + lerp(r.w - pad, full - pad * 0.7, inside), r.y, { size, align: 1, tone: inside > 0.5 && over > 0.5 ? "paper" : "ink2", a: seen * smooth(grow * 2 - 1) });
 }

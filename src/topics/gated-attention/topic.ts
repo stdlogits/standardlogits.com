@@ -10,7 +10,7 @@ export default {
   steps: [
     "Each value “at” reads from “day” passes through a gate.",
     "Here a gate reduces the largest value from 4.6 to 0.8.",
-    "A gated channel is an OV neuron. This one fires on opposites.",
+    "Gated channels are OV neurons. This one fires on opposites.",
   ],
   symbols: [
     { tex: "h = \\sum_j a_j v_j", says: "attention-weighted sum of the values" },

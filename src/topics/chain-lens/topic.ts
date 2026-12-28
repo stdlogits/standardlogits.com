@@ -16,7 +16,7 @@ export default {
   symbols: [
     { tex: "h' = \\part{way}{J_{20}} \\, \\part{vector}{h_{20}}", says: "the J-\u2060lens maps the residual stream after layer 20 to the last layer" },
     { tex: "x_1 = \\text{argmax}(W_U \\, \\text{norm}(h'))", says: "the top token of the J-\u2060lens" },
-    { tex: "x_{i+1} = \\text{argmax} \\; \\part{head}{\\text{MTP}}(h' \\, , \\; x_i)", says: "each next token is predicted from the same vector and the previous token" },
+    { tex: "x_{i+1} = \\text{argmax} \\; \\part{head}{\\text{MTP}}(h', x_i)", says: "each next token is predicted from the same vector and the previous token" },
     null,
   ],
   explore: [{ label: "The chain lens post", href: POST }],

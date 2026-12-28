@@ -8,7 +8,7 @@ export default {
   says: "A layer’s neurons that process one token at a time.",
   asks: ["multilayer perceptron", "feed-forward network", "feedforward", "ffn", "what is an mlp", "hidden layer", "swiglu"],
   steps: [
-    "At “at” 17 of the 6,144 neurons have activations above 1.",
+    "At “at” 17 of the 6,144 neurons have activations beyond ±1.",
     "Each neuron adds its output vector times its activation.",
     "Two night neurons raise the “night” logit.",
   ],

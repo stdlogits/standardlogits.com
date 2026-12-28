@@ -15,11 +15,11 @@ export interface Topic {
   says: string;
   /** Other names and questions that should find it. */
   asks: string[];
-  /** The picture's steps after the first, one line each: a short sentence, 60 characters at most, that takes the place of `says` under the name. A page has no other text. */
+  /** The picture's steps after the first, one line each: a short sentence, 60 characters at most, that takes the place of `says` under the name. What each line means, in a paragraph of 65 to 95 words, is in tell.json beside this file: one for `says` and one for each step. */
   steps: string[];
-  /** The same in symbols, step by step: a line of maths (see lib/maths.ts for what it may contain) and what it says. null: the line before still holds. */
+  /** The same in symbols, step by step: a line of maths (see lib/maths.ts for what it may contain) and what it says. It stands under the step's paragraph (tell.json). null: the line before still holds. */
   symbols?: (Symbols | null)[];
-  /** Where to go and look for oneself, called by the place's name. The first stands on the page, the others under More. */
+  /** Where to go and look for oneself, called by the place's name. The first stands on the page, the others under Sources. */
   explore?: { label: string; href: string }[];
   /** The papers and posts it comes from, the one that introduced it first. */
   sources?: Source[];

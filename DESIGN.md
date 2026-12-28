@@ -21,8 +21,10 @@ nothing is pinned, and no part begins with an empty screen.
 Wherever one came from another page of ours, a button at the top left goes back to it, to the same place. The arrow at the
 foot goes a step back, and is only there when there is one.
 
-A page has four things: its name, one line under it that changes with every step, the picture, and Next. Whatever else
-there is (the step in symbols, links, sources) is behind "More".
+A page has four things: its name, one line under it that changes with every step, the picture, and Next. "Explain" at the end
+of the line opens a paragraph for whoever wants to read on, with the step in symbols under it. It opens beside the picture
+where the window is wide and above it where the window is tall, and takes its place on a phone. The picture makes room by
+itself. Once open it stays open from step to step and from page to page. Links and sources are behind "Sources".
 
 ## Topics
 
@@ -51,6 +53,10 @@ these lights have a movement of their own.
 The aurora opens in the ramp's colours, violet to cyan. Then they wander along the curtains in slow waves, and the ends drift as
 far as orchid and sea green and back. This is the one place where a colour is not a layer: as soon as the lights stand in a
 picture they have their layers' colours again, and those keep still.
+
+A hand that moves through the aurora parts it. The light gives way to either side, the wider the faster the hand goes, gathers
+at the rims and drifts closed again behind it. The neurons on its way are scattered and glow until they are back. The strip at
+the top of a topic's page stays as it is, since people read there.
 
 On the diffusion page the lights are the points of the pictures.
 
@@ -111,6 +117,9 @@ their own, and what has no room at one size takes the next one down, never one i
 500. There are no legends.
 
 ## Words
+
+A page's paragraphs (`tell.json`) keep to the rules above, 65 to 95 words each. They explain what the line and the picture take
+for granted, and say nothing the page's sources or data don't.
 
 As few as the picture can be read with: at most thirty at once, most pictures have fewer than fifteen. The line under the
 name has at most sixty letters and says what the picture shows at that moment. In the picture stand only words the model

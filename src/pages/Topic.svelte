@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from "svelte";
+  import { flushSync, onMount, tick, untrack } from "svelte";
   import { fade } from "svelte/transition";
   import { Icon } from "@stdlogits/logprob";
   import Controls from "../ui/Controls.svelte";
-  import More from "../ui/More.svelte";
-  import { after, before, topic } from "../topics";
+  import Maths from "../ui/Maths.svelte";
+  import Sources from "../ui/Sources.svelte";
+  import { after, before, tell, tells, texts, topic } from "../topics";
   import { router } from "../lib/router.svelte";
+  import { linked } from "../lib/mentions";
   import { lines } from "../lib/topic";
   import { nameWidth, tied } from "../lib/widths";
   import type { Control } from "../engine/play";
@@ -38,7 +40,7 @@
   /** The bar at the foot is one sheet. It reaches as far as what is on it at this step: to the left where the window is wide, upward on a phone. What stands on it keeps its place meanwhile, the button that leads on above all. */
   let dock = $state<HTMLElement>(), across = $state(0), reach = $state<{ w: number; up: number }>(), tall = 0;
   $effect(() => {
-    void [step, label, controls, row, across, tight, view.faces];
+    void [step, label, controls, row, across, tight, away, view.faces];
     if (!dock || !line || !go) return;
     const on = [...dock.querySelectorAll<HTMLElement>(".controls:not(.ghost) .control:not(.off)")], pad = parseFloat(getComputedStyle(dock).paddingRight), all = dock.querySelector<HTMLElement>(".controls:not(.ghost)"), swap = go.firstElementChild as HTMLElement;
     reach = { w: 2 * pad + (label ?? swap.offsetWidth) + go.offsetWidth - swap.offsetWidth + 8 + (tight ? 0 : steps * 18 + 16) + (step ? go.offsetHeight + 4 : on.length ? 0 : 10) + on.reduce((a, e, i) => a + e.offsetWidth + (i ? parseFloat(getComputedStyle(all!).columnGap) : 12), 0), up: all && !on.length ? all.offsetHeight + parseFloat(getComputedStyle(dock).rowGap) : 0 };
@@ -47,6 +49,31 @@
     if (tall && Math.abs(grew) > 1 && !stage.still) dock.animate([{ top: `${parseFloat(getComputedStyle(dock, "::before").top) + grew}px` }, { top: `${reach.up}px` }], { pseudoElement: "::before", duration: 420, easing: "cubic-bezier(0.3, 0, 0.1, 1)" });
     tall = h;
   });
+  /** What goes with the line of each step: a paragraph, and the step in symbols (its own, or the last ones before it). Opened, it stands where the window has the most room for it: beside the
+      picture, above it, or in its place. From step to step only the words change, so the longest paragraph says how much room they all have. */
+  const paragraphs = (of: string) => { const q = topic(of)!.symbols; return linked(texts[of] ?? [], of).map((say, i) => ({ say, sign: q?.[i] ?? null })); };
+  let told = $state(untrack(() => paragraphs(slug))), whose = $state(untrack(() => slug)), frame = $state<HTMLElement>(), page = $state<HTMLElement>(), said = $state<HTMLElement>(), way = $state<"beside" | "above" | "instead">("beside"), col = $state(0), high = $state(0), over = $state(false);
+  const open = $derived(view.told && told.length > 0), away = $derived(open && way === "instead"); let foot0 = $state(0), deep = $state(0);
+  /** How far below the picture's room it may go: down to the row of the steps where it has the picture's place and that of its controls, and beside the bar if that leaves it the room. */
+  const more = $derived(way === "beside" ? (across - (reach?.w ?? across) > col + 32 ? deep : 0) : way === "instead" ? foot0 : 0);
+  $effect(() => { document.documentElement.toggleAttribute("data-away", away); });
+  function lay() {
+    if (!frame || !said) return;
+    const W = frame.clientWidth, H = frame.clientHeight, low = frame.getBoundingClientRect().bottom, em = parseFloat(getComputedStyle(said).fontSize), gap = Math.min(72, Math.max(32, W * 0.045)), all = (q: string) => [...said!.querySelectorAll<HTMLElement>(q)];
+    const tall = (w: number, q: string) => { said!.style.width = `${w}px`; for (const e of all(".sign")) { e.style.fontSize = ""; if (e.scrollWidth > w + 1) e.style.fontSize = "var(--label)"; } return Math.max(...all(q).map((e) => e.offsetHeight)); };
+    const most = Math.min(em * 22.5, W - gap - Math.max(1.24 * H, 540)), own = Math.min(W, em * 34);
+    if (innerWidth > innerHeight && most >= em * 16.5 && tall(most, ".say") <= H) { way = "beside"; col = Math.floor(most); high = 0; }
+    else { const h = tall(own, ".step"); col = Math.floor(own); high = h; way = H - h - 24 >= Math.max(280, H * 0.5) ? "above" : "instead"; }
+    said.style.width = ""; frame.style.setProperty("--gap", `${way === "beside" ? gap : 24}px`); foot0 = controls.length ? Math.max(0, line!.getBoundingClientRect().top - 16 - low) : 0; deep = Math.max(0, innerHeight - 24 - low);
+  }
+  /** Opens the paragraph, or closes it. The picture makes room for it, or takes it back. */
+  function explain() { flushSync(() => { view.told = !view.told; if (view.told) lay(); }); settled(); }
+  const settled = () => { const box = space(); stage.away = away; reads(); if (box) stage.yields(box); stage.wake(); };
+  /** Where the open paragraph lies, for the lights behind it. */
+  const reads = () => { const r = open ? said?.getBoundingClientRect() : undefined; stage.told = r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; };
+  /** Whether it goes on below what can be seen. */
+  const ends = () => { over = !!page && page.scrollTop + page.clientHeight < page.scrollHeight - 10; };
+  $effect(() => { void [step, told, open, col, high, way, more]; untrack(() => { if (page) page.scrollTop = 0; ends(); reads(); }); });
   /** Whether there is something to set the picture with at a step. */
   const sets = (n: number) => controls.some((c) => n >= (c.from ?? 0) && n <= (c.until ?? 99));
   /** The picture has the room of what it can be set to for as long as that is not there. */
@@ -58,6 +85,8 @@
   }
   /** On a phone a part's card stands at the foot. The picture goes up as far as it takes to keep that part in sight. */
   let up = 0, covers = $state(false);
+  // The page's own faces are wider or narrower than those before them.
+  $effect(() => { void view.faces; untrack(() => { if (shown && told.length) { flushSync(lay); if (open) settled(); } }); });
   $effect(() => {
     const card = ui.card, near = ui.near;
     untrack(() => {
@@ -69,8 +98,8 @@
   const place = (soft = false) => { const box = space(); if (box) stage.place(box, soft); };
   /** The window has changed, or only what stands around the picture: then it goes over to its new room. */
   let shown = false;
-  const again = () => { if (!shown) return; const now = `${innerWidth} ${innerHeight}`; sort(); if (go) type = parseFloat(getComputedStyle(go).fontSize); place(now === size); size = now; };
-  onMount(() => { stage.turn = to; sort(); if (go) type = parseFloat(getComputedStyle(go).fontSize); if (entering()) arrive([side, foot], { delay: 150 }); const o = new ResizeObserver(again); o.observe(room!); addEventListener("resize", again); visualViewport?.addEventListener("resize", fingers); return () => { o.disconnect(); removeEventListener("resize", again); visualViewport?.removeEventListener("resize", fingers); document.body.style.touchAction = ""; stage.turn = () => {}; }; });
+  const again = () => { if (!shown) return; const now = `${innerWidth} ${innerHeight}`; sort(); if (go) type = parseFloat(getComputedStyle(go).fontSize); if (now !== size) flushSync(lay); place(now === size); reads(); if (stage.away !== away) { stage.away = away; stage.wake(); } size = now; };
+  onMount(() => { stage.turn = to; sort(); if (go) type = parseFloat(getComputedStyle(go).fontSize); if (entering()) arrive([side, foot], { delay: 150 }); const o = new ResizeObserver(again); o.observe(room!); addEventListener("resize", again); visualViewport?.addEventListener("resize", fingers); return () => { o.disconnect(); removeEventListener("resize", again); visualViewport?.removeEventListener("resize", fingers); document.body.style.touchAction = ""; stage.turn = () => {}; stage.away = false; stage.told = null; document.documentElement.removeAttribute("data-away"); }; });
 
   /** The title is on its way from where it was pressed. The line under it waits until nothing passes over it any more. */
   let waits: Animation | undefined;
@@ -99,11 +128,11 @@
       first = false;
       stage.rise = 1; stage.lit = 0.13;
       const from = view.pressed; view.pressed = null; const card = takes(now);
-      void topic(now)!.scene().then(async (m) => {
+      void Promise.all([topic(now)!.scene(), tell(now)]).then(async ([m]) => {
         if (now !== slug) { card?.gone(); return; }
-        controls = m.default.controls ?? []; drag = !!m.default.drag; fingers();
+        controls = m.default.controls ?? []; drag = !!m.default.drag; fingers(); told = paragraphs(now); whose = now; // until here the last page's words are still there, unseen
         gives = lines(topic(now)!).some((_, i) => !sets(i));
-        await tick();
+        await tick(); flushSync(lay); stage.away = away; reads();
         const grown = await stage.show(m.default, now, step, space(), card?.at);
         if (grown) card?.open(grown, OPENS * 1000); else card?.gone();
         shown = true;
@@ -116,7 +145,7 @@
         title.animate([{ transform: `translate(${from.x - (from.size ? 0 : (r.width * k) / 2) - r.left}px, ${from.y - (r.height * k) / 2 - r.top}px) scale(${k})`, opacity: from.size ? 1 : 0.2 }, { opacity: 1, offset: 0.25 }, { transform: "none", opacity: 1 }], { duration: card ? OPENS * 1000 : 760, easing: "cubic-bezier(.45,0,.2,1)" });
       });
       // What comes next is fetched ahead, so that it is there when it is wanted.
-      const ahead = after(now); if (ahead) setTimeout(() => void ahead.scene().then((m) => m.default.load?.()), 1200);
+      const ahead = after(now); if (ahead) setTimeout(() => { void ahead.scene().then((m) => m.default.load?.()); void tell(ahead.slug); }, 1200);
     });
   });
 
@@ -131,13 +160,17 @@
   function to(n: number) {
     if (n < 0) { if (last) router.go(`/${last.slug}`, last.steps.length); return; }
     if (n >= steps) { router.go(goal.href); return; }
+    const held = under?.contains(document.activeElement);
     step = n; up = 0; place(true); stage.step(n); router.keep({ step: n });
+    if (held) void tick().then(refocus);
   }
+  /** The line is a new one in each step, and so is its button. Who was on it, or in the paragraph that closes, is on the new one. */
+  const refocus = () => under?.querySelector<HTMLElement>("p:last-of-type .explain")?.focus({ preventScroll: true });
   function key(e: KeyboardEvent) {
     if (e.metaKey || e.ctrlKey || e.altKey || view.search || (e.target as HTMLElement).closest?.("input, textarea, [role=dialog]")) return;
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); to(step + 1); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); to(step - 1); }
-    else if (e.key === "Escape") stage.drop();
+    else if (e.key === "Escape") { if (ui.near) stage.drop(); else if (open) { const within = page?.contains(document.activeElement); explain(); if (within) refocus(); } }
   }
   // A swipe over the picture is a step. Nothing on the page scrolls, so the browser leaves one finger to us, except where
   // the page has been made larger with two: there one finger moves about in it.
@@ -155,16 +188,19 @@
     <div class="stack">{#key slug}<h1 class="plate-title" class:two={fit.two} style:--em={fit.em.toFixed(2)} style:--one={fit.one.toFixed(2)} bind:this={title} out:fade={{ duration: 110 }}>{t.title}</h1>{/key}</div>
     <div class="side plate-links" bind:this={side}>
       <span class="stack out">{#key t.explore?.[0]?.href}{#if t.explore?.length}<a class="link" href={t.explore[0].href} rel="external noreferrer" target="_blank" in:fade|global={{ duration: 240, delay: 110 }} out:fade|global={{ duration: 110 }}>{t.explore[0].label}<Icon name="external" size={14} /></a>{/if}{/key}</span>
-      <More {t} {step} />
+      <Sources {t} />
     </div>
-    <div class="stack line" class:away={covers} bind:this={under}>{#key `${slug}${step}`}<p class="plate-says" style:--n={text[step]?.length} in:fade={{ duration: 260, delay: 120 }} out:fade={{ duration: 110 }}>{tied(text[step] ?? "")}</p>{/key}</div>
+    <div class="stack line" class:away={covers} bind:this={under}>{#key `${slug}${step}`}{@const words = tied(text[step] ?? "")}{@const cut = words.lastIndexOf(" ") + 1}<p class="plate-says" style:--n={text[step]?.length} in:fade={{ duration: 260, delay: 120 }} out:fade={{ duration: 110 }}>{words.slice(0, cut)}<span class="end">{words.slice(cut)}{#if tells(slug)}<button type="button" class="explain" aria-expanded={view.told} aria-controls="explained" onclick={explain}><span class="word">Explain</span><Icon name="down" size={16} /></button>{/if}</span></p>{/key}</div>
   </header>
 
-  <div class="plate-room" bind:this={room}>{#if ui.lost}<p class="lost">{LOST}</p>{/if}</div>
+  <div class="plate-room frame {way}" class:open bind:this={frame} style:--col="{col}px" style:--high="{high}px" style:--more="{more}px">
+    <section class="told" class:over id="explained" aria-label="Explanation" bind:this={page} onscroll={ends}>{#key told}<div class="said" bind:this={said} in:fade={{ duration: 260, delay: 120 }} out:fade={{ duration: 110 }}>{#each told as p, i (i)}<div class="step" class:on={i === step && whose === slug}><h2 class="sr-only">{text[i]}</h2><p class="say">{#each p.say as q, k (k)}{#if q.to}<a href="/{q.to}">{q.text}</a>{:else}{q.text}{/if}{/each}</p>{#if p.sign}<div class="sign"><Maths tex={p.sign.tex} /><p>{p.sign.says}</p></div>{/if}</div>{/each}</div>{/key}</section>
+    <div class="room" bind:this={room}>{#if ui.lost}<p class="lost">{LOST}</p>{/if}</div>
+  </div>
 
   <footer class="plate-foot foot" bind:this={foot}>
     <div class="dock" bind:this={dock} bind:clientWidth={across} style:--w={reach && `${reach.w}px`} style:--up={reach && `${reach.up}px`}>
-    {#if controls.length}<Controls {controls} {step} />{/if}
+    {#if controls.length}<Controls {controls} step={away ? -1 : step} />{/if}
     <nav aria-label="Steps" class:last={full || tight} bind:clientWidth={row} bind:this={line}>
       <!-- On the first step there is none before it: the way back to where one came from is in the bar. -->
       <button type="button" class="btn round before" class:none={step === 0} inert={step === 0} aria-label="Previous step" data-tip="Previous step" onclick={() => to(step - 1)}><Icon name="left" size={20} /></button>
@@ -186,6 +222,30 @@
   .side { display: flex; align-items: center; gap: var(--s5); white-space: nowrap; }
   .side .link { display: inline-flex; align-items: center; gap: 5px; }
 
+  /* The button stays with the line's last word, on its row. */
+  .end { white-space: nowrap; }
+  .explain { position: relative; display: inline-flex; align-items: center; gap: 3px; height: calc(var(--label) * 1.62); margin: -0.2em 0 -0.2em 0.62em; padding: 0 0.5em 0 0.72em; border: 0; border-radius: 99px; background: var(--pane); color: var(--ink); font: 500 var(--label)/1 var(--text); letter-spacing: 0; vertical-align: 0.02em; cursor: pointer; transition: background-color var(--fast) var(--ease); }
+  .explain::after { content: ""; position: absolute; inset: -9px -8px; }
+  .explain :global(svg) { flex: none; transition: rotate 520ms cubic-bezier(0.3, 0, 0.1, 1); }
+  .explain[aria-expanded="true"] :global(svg) { rotate: 180deg; }
+
+  /* The text comes down from the line like light: from the top, with a soft edge, once the picture has made room. */
+  .frame { position: relative; }
+  .room { position: absolute; inset: 0; }
+  .open.beside .room { left: calc(var(--col) + var(--gap)); }
+  .open.above .room { top: calc(var(--high) + var(--gap)); }
+  .told { --edge: 0px; position: absolute; z-index: 1; inset: 0 auto auto 0; display: grid; width: calc(var(--col) + 12px); max-height: calc(100% + 12px); margin: -6px; padding: 6px; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; scrollbar-width: none; opacity: 0; visibility: hidden; translate: 0 -6px; mask: linear-gradient(#000 calc(var(--cut) - 30%), transparent var(--cut)), linear-gradient(#000 calc(100% - var(--edge)), transparent); mask-composite: intersect; transition: opacity 170ms var(--ease), visibility 0s linear 170ms, translate 0s linear 170ms, --cut 0s linear 170ms; }
+  .over { --edge: 44px; }
+  .open .told { --cut: 130%; opacity: 1; visibility: visible; translate: 0 0; transition: opacity 260ms var(--ease) 260ms, visibility 0s 260ms, translate 620ms cubic-bezier(0.2, 0, 0, 1) 260ms, --cut 640ms cubic-bezier(0.35, 0, 0.3, 1) 260ms; }
+  .open.instead .told { transition-delay: 110ms; } .instead .told, .beside .told { max-height: calc(100% + var(--more) + 12px); }
+  .said { position: relative; grid-area: 1 / 1; align-self: start; overflow: clip; overflow-clip-margin: 6px; } /* the other steps' texts are no reason to scroll */
+  .step { position: absolute; inset: 0 0 auto; opacity: 0; visibility: hidden; transition: opacity 110ms var(--ease), visibility 0s linear 110ms; }
+  .step.on { position: relative; opacity: 1; visibility: inherit; transition: opacity 260ms var(--ease) 120ms, visibility 0s linear 120ms; }
+  .say { color: var(--ink); font: 400 var(--label)/1.52 var(--text); text-wrap: pretty; }
+  .sign { margin-top: calc(var(--label) * 1.1); overflow: hidden; font-size: var(--read); }
+  .sign p { margin-top: 0.25rem; color: var(--ink2); font: 400 var(--label)/1.45 var(--text); text-wrap: pretty; }
+  .said a { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink3) 60%, transparent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; transition: text-decoration-color var(--fast) var(--ease); }
+
   .foot { display: flex; justify-content: flex-end; }
   .dock { --tall: calc(var(--press) - 6px); --turn: 420ms cubic-bezier(0.3, 0, 0.1, 1); /* the sheet and all that stands on it go by this one, so that they stay together */ position: relative; isolation: isolate; display: flex; align-items: center; gap: 8px 12px; max-width: 100%; padding: 6px; }
   .dock::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 auto; width: min(var(--w, 100%), 100%); border-radius: calc(var(--tall) / 2 + 6px); background: var(--sheet); box-shadow: var(--rest-on); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); transition: width var(--turn), top var(--turn); }
@@ -204,7 +264,7 @@
   .swap > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; transition: opacity var(--in) var(--ease) 80ms; }
   .swap > .hid { width: 0; opacity: 0; transition-duration: var(--out); transition-delay: 0ms; }
 
-  @media (hover: hover) { .dot:hover::before { opacity: 1; } }
+  @media (hover: hover) { .dot:hover::before { opacity: 1; } .explain:hover { background: var(--pane-2); } .said a:hover { text-decoration-color: currentColor; } }
   @media (max-width: 860px) { .side .link { display: none; } }
   /* Where the window is upright, what the picture is set with stands over the way on. */
   @media (max-aspect-ratio: 1/1), (max-width: 480px) {
@@ -218,12 +278,14 @@
     /* The name alone gives its row its height, as on the home page. */
     .top > .stack:first-child { align-items: center; min-height: 38px; }
     .side { margin-block: -8px; }
-    /* Two lines for every step, so that none of them moves the picture. */
+    /* Two lines for every step, so that none of them moves the picture. The button is only its arrow there. */
+    .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .explain { justify-content: center; width: 28px; height: 28px; padding: 0; margin-left: 0.42em; vertical-align: -0.16em; }
     .line { min-height: calc(2 * 1.36 * var(--read)); align-content: start; }
   }
-  @media (max-width: 340px) { .top > .stack:first-child { min-height: 33px; } .dots { width: calc(var(--n) * min(14px, 26px - var(--n) * 2px) + 16px); } .dot { width: min(14px, 26px - var(--n) * 2px); } .dot[aria-current] { width: 30px; } }
+  @media (max-width: 340px) { .top { row-gap: 6px; } .top > .stack:first-child { min-height: 33px; } .side :global(.btn) { height: 34px; } .dots { width: calc(var(--n) * min(14px, 26px - var(--n) * 2px) + 16px); } .dot { width: min(14px, 26px - var(--n) * 2px); } .dot[aria-current] { width: 30px; } }
   /* On a phone the bar lies as near the edges as a part's card, which takes its place, and has the same corners. */
   @media (max-width: 720px) and (max-aspect-ratio: 1/1), (max-width: 480px) { .dock { --tall: 48px; flex: 1; max-width: none; padding: 8px; margin-inline: calc(8px - var(--gutter)); } .dock::before { border-radius: 32px; } }
   @media (max-width: 720px) and (max-height: 620px) { .dock { --tall: 44px; padding: 6px; gap: 6px; } .dock::before { border-radius: 28px; } }
-  @media (max-height: 480px) and (min-width: 481px) { .side .link { display: none; } .top > .stack:first-child, .line { min-height: 0; } .dock { --tall: 40px; padding: 5px; } .dock::before { border-radius: 25px; } }
+  @media (max-height: 480px) and (min-width: 481px) { .side .link { display: none; } .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .explain { justify-content: center; width: 22px; height: 22px; padding: 0; margin-block: -4px; vertical-align: middle; } .top > .stack:first-child, .line { min-height: 0; } .dock { --tall: 40px; padding: 5px; } .dock::before { border-radius: 25px; } }
 </style>

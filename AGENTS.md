@@ -11,16 +11,17 @@ How things look is in [DESIGN.md](DESIGN.md), and how a topic is made in [docs/E
 
 ## Layout
 
-- `src/topics/<slug>/`: a topic. `topic.ts` holds its words, `scene.ts` its picture, `data.json` its numbers if it has any.
+- `src/topics/<slug>/`: a topic. `topic.ts` holds its words, `tell.json` the paragraph behind each line, `scene.ts` its picture,
+  `data.json` its numbers if it has any.
   `src/topics/index.ts` finds the folders and holds their order, which is the way Next goes.
 - `src/engine/`: the one stage behind all pages. `stage.svelte.ts` (the frame loop, going from picture to picture, pointing and
   pressing), `play.ts` (what a scene gets), `frame.ts` (what it draws into), `kit.ts` (shapes that several topics share),
   `paint.ts` (draws cells and strings), `overlay.ts` (words and pressable parts, as DOM), `morph.ts` (how one picture becomes
-  the next), `sky.ts`, `curtain.ts`, `drape.ts` and `formations.ts` (the lights), `film.ts` (pictures made of lights), `pane.ts` (the
+  the next), `sky.ts`, `curtain.ts`, `drape.ts`, `parting.ts` and `formations.ts` (the lights), `film.ts` (pictures made of lights), `pane.ts` (the
   glass of the fields), `icons.ts`,
   `colour.ts`, `maths.ts`, `measure.ts`.
 - `src/pages/`: `Home.svelte` and `home/` (the home page, one long picture: docs/ENGINE.md), `Topic.svelte` (title, line, picture, steps), `Contribute.svelte` and `End.svelte`.
-- `src/ui/`: the search, the card of a pressed part, the controls, the equations, and what is behind "More".
+- `src/ui/`: the search, the card of a pressed part, the controls, the equations, and the sources.
 - `src/lib/`: the router, the search's ranking, the TeX subset, widths of titles, the theme.
 - `src/App.svelte`: the shell. `src/main.ts` hydrates a prerendered page, or mounts on the dev server's empty shell.
   `src/server.ts`: the server build's entry, which the prerender uses. `src/site.css`: type sizes and the page's grid.
@@ -43,7 +44,7 @@ How things look is in [DESIGN.md](DESIGN.md), and how a topic is made in [docs/E
   a small picture for its card (`npm run pictures <topic>` after a build).
 - Text comes in the page's sizes only (`s.big`, `s.small`, `s.word`, `s.text`), and a page's words are few (docs/ENGINE.md).
 - A scene keeps no variables between frames. It draws everything from `s`, so every step can be turned round at any moment.
-- Every number, quote and model's reply on the site is a real one, with its source in docs/SOURCES.md or under More. A sketch
+- Every number, quote and model's reply on the site is a real one, with its source in docs/SOURCES.md or under Sources. A sketch
   is called one on its card.
 - No topic page scrolls, and nothing scrolls sideways down to 320 px.
 - The prerendered markup and the browser's first render have to agree, so nothing rendered may depend on the time or the
@@ -78,7 +79,9 @@ With `npm run dev -- --port 5200` running:
 
 ```bash
 node tools/audit.mjs all               # text that is cut off, covered, wrapped or too small, at every window size
+node tools/audit.mjs all --open        # the same with the explanations open
 node tools/steps.mjs <slug> <folder>   # every step of a topic on one sheet for each window size
+node tools/jumps.mjs all               # every step forward and back, frame by frame: what appears, vanishes or jumps at once
 ```
 
 `scripts/verify-deployment.mjs` checks a served site against `public/_headers` and the build: every page, the missing page,

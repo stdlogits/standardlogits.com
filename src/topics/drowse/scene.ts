@@ -1,6 +1,6 @@
 import type { Frame } from "../../engine/frame";
 import { chance, enters, label, MARK, mark, pushed } from "../../engine/kit";
-import { clamp, fitting, lerp, smooth, stagger } from "../../engine/maths";
+import { clamp, fitting, lerp, lin, smooth, stagger } from "../../engine/maths";
 import { faces, measure } from "../../engine/measure";
 import type { Play, Scene } from "../../engine/play";
 import { eyePlan } from "./plan";
@@ -44,34 +44,35 @@ export default {
     const fork = s.step === 1 ? (st.fork as { k: number; j: number } | undefined) : undefined; if (s.step !== 1) st.fork = undefined;
     const text = s.step === 3 && much ? idea.stories[much - 1] : fork ? WORDS[fork.k].or[fork.j][2] : STORY;
     if (st.text === undefined) st.text = st.old = text;
-    if (st.text !== text && s.to("tale", 1, 0.2) > 0.3) { st.old = st.text; st.text = text; st.swap = s.step === 1 && st.row !== undefined ? { k: st.at as number, up: fork && fork.k === st.at ? fork.j + 1 : 0, down: st.row } : undefined; s.set("tale", 0); }
+    if (st.text !== text && s.to("tale", 1, 0.2) > 0.3) { st.old = st.text; st.text = text; st.left = st.aside; st.glow = st.lits; st.swap = s.step === 1 && st.row !== undefined ? { k: st.at as number, up: fork && fork.k === st.at ? fork.j + 1 : 0, down: st.row } : undefined; s.set("tale", 0); }
     st.row = fork && fork.k === st.at ? fork.j + 1 : 0;
     const swap = st.swap as { k: number; up: number; down: number } | undefined, u = s.to("tale", 1, swap ? 1.05 : 0.85), most = wide ? 2 : 4, S = fitting([s.text, s.word, s.big], (q) => LONGEST.every((t) => linesOf(t, w - q * (wide ? 1.7 : 0.9), q) <= most) && (wide || h > q * 13));
     // Beside a word on a chip the others make room, so a line keeps some of its width for that.
     const lay = (t: string) => set(t, S, w - S * (wide ? 1.7 : 0.9), most, wide ? w / 2 - S * BESIDE : 0), now = lay(st.text), old = lay(st.old), first = set(STORY, s.big, w, 2), top = wide ? h * 0.15 : s.small * 2.1, X0 = (w - first.w) / 2, Y0 = (wide ? h * 0.86 : h * 0.79) - first.h / 2;
     const same = (() => { let i = 0; while (i < now.at.length && i < old.at.length && now.at[i].text === old.at[i].text) i += 1; return i; })(), block = s.to("block", now.h, 0.4);
     const seat = (t: Set, i: number) => { const p = t.at[i], q = first.at[i], k = t === now && st.text === STORY && q ? e1 : 1; return { x: lerp((q?.x ?? 0) + X0, p.x, k), y: lerp((q?.y ?? 0) + Y0, top + p.y, k), size: lerp(first.size, t.size, k), w: lerp(q?.w ?? p.w, p.w, k) }; };
-    const at = Math.min(st.at as number, base), hot = e1 * (1 - smooth(steer / 0.3)), told = (i: number) => (s.step === 0 && !s.still ? smooth(clamp((s.t - 1.5 - i * 0.17) / 0.3)) : 1);
+    const at = Math.min(st.at as number, base), hot = e1 * (1 - smooth(steer / 0.3)), rest = s.still ? 1 : s.to("rest", s.step ? 1 : 0, 0.22), told = (i: number) => Math.max(rest, smooth(clamp((s.t - 1.5 - i * 0.17) / 0.3)));
     // The question, over the answer.
     const ask = s.small, aw = measure(ASK, ask), ax = lerp(w / 2, wide ? w / 2 : aw / 2, e1), ay = lerp(wide ? h * 0.69 : h * 0.62, wide ? h * 0.06 : s.small * 0.9, e1), asked = s.still ? 1 : smooth((s.t - 0.5) / 0.5);
     f.box(ax, ay, aw + ask * 1.5, ask * 1.95, ask * 0.5, C.wash2, asked * (1 - e1)); f.word("ask", ASK, ax, ay, { size: ask, weight: 500, tone: e1 > 0.5 ? "ink3" : "ink", a: asked });
     const lits = now.at.map((p, i) => Math.max(s.to(`hot${i}`, i === at && (st.text === STORY || !!fork) ? 1 : 0, 0.28) * hot, steer > 0 && much && idea.tell.includes(p.text.toLowerCase()) ? smooth((steer - 0.4) / 0.4) : 0));
-    const aside = now.at.map((p, i) => { let x = 0; for (let j = 0; j <= i; j += 1) if (now.at[j].y === p.y) x += (lits[j] + (j < i ? lits[j] : 0)) * now.size * BESIDE; return x; });
+    const aside = now.at.map((p, i) => { let x = 0; for (let j = 0; j <= i; j += 1) if (now.at[j].y === p.y) x += (lits[j] + (j < i ? lits[j] : 0)) * now.size * BESIDE; return x; }), stood = (i: number): number => st.left?.[i] ?? 0; st.aside = aside; st.lits = lits;
     const word = WORDS[at], cw = wide ? clamp(w * 0.46, 380, 760) : w - 6, under = top + block + (wide ? h * 0.075 : 16), room = h - under, cs = fitting([s.big, s.small], (q) => room / (word.or.length + 1) > q * 2.1), pitch = Math.min(cs * (wide ? 2.5 : 2.9), room / (word.or.length + 1)), tale = lay(STORY), mine = tale.at[at];
     const left = wide ? (w - cw) / 2 : 0, rows = [{ word: word.word, p: word.p }, ...word.or.map(([t, p]) => ({ word: t, p }))], before = Math.max(...rows.map((r) => measure(r.word, cs, 600))) + cs * 1.5, gap = cs * 0.2 + 4, rowY = (i: number) => under + pitch * (i + 0.5);
     /** Where a word of a story stands in the list: the picked word in its row. What follows it has no place there. */
     const listed = (i: number, k: number, row: number): { x: number; y: number; there: boolean } => ({ x: left + cs * 0.72, y: rowY(row), there: i === k });
     // The words. What a new story shares with the last one stays and moves over. A picked word comes up out of the list and
     // the one before it goes back down to its row; the rest of the old story goes, and the new rest comes.
+    const by = same - 1, pull = !swap && same && old.at[by].y === now.at[by].y ? (now.at[by].x + aside[by] - old.at[by].x - stood(by)) * smooth(u / 0.55) : 0;
     if (same < old.at.length && u < 0.75) old.at.forEach((p, i) => {
       if (i < same) return;
-      const l = swap ? listed(i, swap.k, swap.down) : undefined, k = l?.there ? smooth(clamp((u - Math.min(0.12, (i - same) * 0.02)) / 0.6)) : 0, a = l?.there ? 1 - smooth((k - 0.55) / 0.45) : 1 - smooth(u / 0.32), x0 = p.x + (swap && i > swap.k ? old.size * 2 * BESIDE : 0) + (swap && i === swap.k ? old.size * BESIDE : 0), x = l ? lerp(x0, l.x, k) : p.x, y = l ? lerp(top + p.y, l.y, k) : top + p.y - 8 * smooth(u / 0.32), size = lerp(old.size, l ? cs : old.size, k), box = i === (swap?.k ?? at) && (swap || steer > 0) ? 1 - smooth(u / 0.3) : 0, wo = p.w * (size / old.size);
+      const l = swap ? listed(i, swap.k, swap.down) : undefined, k = l?.there ? smooth(clamp((u - Math.min(0.12, (i - same) * 0.02)) / 0.6)) : 0, a = l?.there ? 1 - smooth((k - 0.55) / 0.45) : 1 - smooth(u / 0.32), x0 = p.x + stood(i) + (same && p.y === old.at[by].y ? pull : 0), x = l ? lerp(x0, l.x, k) : x0, y = l ? lerp(top + p.y, l.y, k) : top + p.y - 8 * smooth(u / 0.32), size = lerp(old.size, l ? cs : old.size, k), box = (st.glow?.[i] ?? 0) * (1 - smooth(u / 0.3)), wo = p.w * (size / old.size);
       if (a <= 0.004) return;
       if (box > 0.01) mark(f, x, y, wo, size, C.ramp(1), box);
       f.word(`o${i}`, p.text, x, y, { size, weight: 500, align: -1, tone: box > 0.5 ? "paper" : "ink", a });
     });
     now.at.forEach((p, i) => {
-      const q = seat(now, i), stay = i < same, l = swap && !stay && u < 1 ? listed(i, swap.k, swap.up) : undefined, up = l?.there, from = stay && u < 1 ? seat(old, i) : up ? { x: l!.x, y: l!.y, size: cs, w: measure(p.text, cs) } : q, k = stay ? smooth(u / 0.55) : up ? smooth(clamp((u - 0.1 - Math.min(0.22, (i - same) * 0.035)) / 0.66)) : 1, come = stay ? 1 : up ? smooth(k / 0.3) : smooth((u - 0.4 - Math.min(0.24, (i - same) * 0.035)) / 0.34), x = lerp(from.x, q.x + aside[i], k), y = lerp(from.y, q.y, k) + (up ? 0 : 10 * (1 - come)), size = lerp(from.size, q.size, k), wide1 = lerp(from.w, q.w, k), a = come * told(i);
+      const q = seat(now, i), stay = i < same, l = swap && !stay && u < 1 ? listed(i, swap.k, swap.up) : undefined, up = l?.there, from = stay && u < 1 ? { ...seat(old, i), x: seat(old, i).x + stood(i) } : up ? { x: l!.x, y: l!.y, size: cs, w: measure(p.text, cs) } : q, k = stay ? smooth(u / 0.55) : up ? smooth(clamp((u - 0.1 - Math.min(0.22, (i - same) * 0.035)) / 0.66)) : 1, come = stay ? 1 : up ? smooth(k / 0.3) : smooth((u - 0.4 - Math.min(0.24, (i - same) * 0.035)) / 0.34), x = lerp(from.x, q.x + aside[i], k), y = lerp(from.y, q.y, k) + (up ? 0 : 10 * (1 - come)), size = lerp(from.size, q.size, k), wide1 = lerp(from.w, q.w, k), a = come * told(i);
       const near = s.at(`say${i}`), c = C.ramp(1), lit = lits[i] * (up ? smooth((k - 0.74) / 0.26) : 1) * a, pad = size * MARK.pad;
       if (near > 0.01 && lit < 0.99) mark(f, x, y, wide1, size, C.wash2, near * a);
       if (lit > 0.01) mark(f, x, y, wide1, size, c, lit, lerp(0.7, 1, lit));
@@ -85,9 +86,9 @@ export default {
     if (st.shown !== at && s.to("list", 1, 0.2) > 0.9) { st.shown = at; s.set("list", 0); }
     const list = s.to("list", 1, 0.7), chosen = fork && fork.k === at ? fork.j + 1 : 0;
     // What else it might have said here.
-    const maybe = smooth((s.p(1) - 0.45) / 0.55) * (1 - smooth(mind / 0.35));
+    const maybe = lin(s.p(1), 0.45, 1) * (1 - lin(mind, 0, 0.38));
     if (maybe > 0.004) rows.forEach((r, i) => {
-      const go = smooth(stagger(maybe * list, i / rows.length, 0.5)), y = rowY(i) + 14 * (1 - go), id = `or${i}`, near = s.at(id);
+      const go = smooth(stagger(maybe * list, i / rows.length, 0.6)), y = rowY(i) + 14 * (1 - go), id = `or${i}`, near = s.at(id);
       chance(f, s, id, r.word, r.p, left, y, cw, { size: cs, depth: 1, a: go, show: go, from: before, on: s.to(`on${i}`, i === chosen ? 1 : 0, 0.3) });
       if (s.step === 1) f.part({ id, x: left + cw / 2, y, w: cw, h: Math.max(pitch - 4, 36), round: cs * 0.5, name: `Say “${r.word}” instead`, press: () => { st.fork = i ? { k: at, j: i - 1 } : undefined; }, on: i === chosen });
     });

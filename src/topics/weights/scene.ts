@@ -105,21 +105,23 @@ export default {
     const shown = s.to("shown", s.step > 1 && p2 > 0.1 ? 1 : 0, 0.6), L = P.little, given = WORDS.map((_, i) => sideOf(auto && p2 < 0.21 ? after(0) : W, i));
     if (shown < 0.01 || s.still || !st.sides) st.sides = given;
     else if (s.t > (st.next ?? 0)) { const i = given.findIndex((k, j) => k !== st.sides[j]); if (i >= 0) { st.sides = st.sides.map((k: number, j: number) => (j === i ? given[i] : k)); st.next = s.t + 0.32; } }
-    const sides: number[] = st.sides, ok = WORDS.map((_, i) => s.to(`ok${i}`, sides[i] === RIGHT[i] ? 1 : 0, 0.4));
+    const sides: number[] = st.sides, ok = WORDS.map((_, i) => s.to(`ok${i}`, sides[i] === RIGHT[i] ? 1 : 0, 0.55));
 
     // Where each word is between the two answers, and its place in the row of either. A row opens before one arrives and
     // closes once one is gone; the word itself goes sideways only between the two. As long as none is seen, they are there at once.
-    const side = sides.map((k, i) => { if (shown < 0.01) s.set(`side${i}`, k); return s.to(`side${i}`, k, 0.6); });
+    // Under the answers of a tall room its name leaves first, then it goes.
+    const last: number[] = shown < 0.01 || !st.last ? (st.last = [...sides]) : st.last, mute = sides.map((k, i) => (wide ? 0 : s.to(`mute${i}`, Math.abs(last[i] - k) > 0.02 ? 1 : 0, 0.3)));
+    const side = sides.map((k, i) => { if (shown < 0.01) s.set(`side${i}`, k); return (last[i] = s.to(`side${i}`, wide || s.still || mute[i] > 0.6 || Math.abs(last[i] - k) < 0.5 ? k : Math.round(last[i]), 0.6)); });
     const slot = (i: number, k: number) => { const upTo = (n: number) => side.slice(0, n).reduce((a, q, j) => a + (L.w[j] + L.gap) * (1 - smooth((Math.abs(q - k) - 0.3) / 0.45)), 0); return upTo(i) + L.w[i] / 2 - (wide ? 0 : (upTo(4) - L.gap) / 2); };
 
     // While it learns, each word stands by the answer it is given, having come out from behind it: slate while that is wrong, lit once it is right.
     // Under the answers of a tall room, one that changes sides goes back behind its answer and comes out from behind the other.
     if (shown > 0 && small < 1) {
-      const A = N.answers[0], B = N.answers[1], out = shown * (1 - smooth(small * 2.2)), end = Math.max(A.x + A.w / 2, B.x + B.w / 2);
+      const A = N.answers[0], B = N.answers[1], out = shown * (1 - smooth(small * 2.2)), read = 1 - smooth(s.p(3) * 5), end = Math.max(A.x + A.w / 2, B.x + B.w / 2);
       WORDS.forEach((t, i) => {
-        const q = side[i], w = L.w[i], u = lerp(slot(i, 0), slot(i, 1), smooth((q - 0.3) / 0.4)), bare = wide ? out : out * (1 - smooth(Math.min(q, 1 - q) / 0.2));
+        const q = side[i], w = L.w[i], u = lerp(slot(i, 0), slot(i, 1), smooth((q - 0.3) / 0.4)), clear = wide ? 1 : 1 - smooth(Math.min(q, 1 - q) / 0.2), bare = out * clear;
         const x = wide ? lerp(lerp(A.x + A.w / 2, B.x + B.w / 2, q) - w / 2 - 4, end + L.off + u, out) : lerp(A.x, B.x, smooth((q - 0.12) / 0.76)) + u, y = wide ? lerp(A.y, B.y, q) : A.y + bare * (A.h / 2 + 12 + L.h / 2);
-        f.cell(x, y, w, L.h, blend(C.hand, C.ramp(D), clamp(ok[i] / 0.6)), { r: L.size * 0.5, a: smooth(out * 6) * (1 - L.tight) }); f.word(`it${i}`, t, x, y, { size: L.size, weight: ok[i] > 0.5 ? 600 : 500, tone: ok[i] > 0.5 ? "paper" : "ink", a: smooth((bare - 0.6) / 0.3) * (1 - L.tight) * smooth(Math.max(1 - ok[i] / 0.25, (ok[i] - 0.6) / 0.3)) });
+        f.cell(x, y, w, L.h, blend(C.hand, C.ramp(D), clamp(ok[i] / 0.6)), { r: L.size * 0.5, a: smooth(out * 6) * (1 - L.tight) }); f.word(`it${i}`, t, x, y, { size: L.size, weight: ok[i] > 0.5 ? 600 : 500, tone: ok[i] > 0.5 ? "paper" : "ink", a: smooth((shown - 0.5) / 0.5) * (1 - smooth(mute[i] * 1.7)) * read * (1 - L.tight) * smooth(Math.max(1 - ok[i] / 0.46, (ok[i] - 0.54) / 0.46)) });
       });
     }
 

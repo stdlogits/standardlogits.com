@@ -19,7 +19,7 @@ export default {
     lastStep(f, s, P, { low: a });
     way(f, s, P, { pos: POS, mid, a, t: smooth(come * 2 - 1), m: 1, right: a, vector: (i) => full(data.chain.h[i], 1.3), out: (i) => full(data.chain.out[i], 1.3), came: () => 1, cell: (q, i) => full(data.chain.M[q][i]), seen: () => 1, to: 1 });
     // The head steps back while the J-lens alone reads the first token, and then writes the second.
-    const there = p2 > 0 ? smooth(p2 * 4) : 1 - smooth(p1 * 2.4), reads = p1 > 0 && p1 < 1 ? smooth(p1 * 2.4 - 1.2) : 1;
+    const there = p2 > 0 ? smooth(p2 * 4) : 1 - smooth(p1 * 2.4), reads = p1 > 0 && p1 < 1 ? Math.max(1 - smooth(p1 * 6), smooth(p1 * 2.4 - 1.2), s.to("calm", s.step < 1 ? 1 : 0, 0.25)) : 1;
     if (a > 0.004) head(f, s, P, a, smooth(come * 4 - 2.6) * there, p2 > 0 && p2 < 1 ? clamp(p2 * 1.5 - 0.3) : p2 > 0 ? 1 : 1 - smooth(p1 * 2.4), mid, reads);
     answers(f, s, P, { key: "top", v: "top", name: "the model", words: data.chain.next as [string, number][], a: smooth(come * 4 - 3) * (P.wide ? 1 : a), said: 1, fan: 1 });
     if (p3 > 0) bars(f, s, P, { t: p3, full: 60, rows: SCORES, part: { name: "WorkspaceBench", note: "Mean pass rate over 28 test families. The oracle lens scores highest but has to be trained." } });

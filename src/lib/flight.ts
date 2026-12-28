@@ -39,7 +39,7 @@ export function settle(title?: HTMLElement | null, under?: HTMLElement | null) {
   const come = (e: HTMLElement | null | undefined, delay: number) => e?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay, fill: "backwards", easing: "ease" });
   come(title, 400); come(under, 620);
   const way = g.animate([{ transform: "none" }, { transform: `translate(${to.x - from.r.left}px, ${to.y - (from.r.height * k) / 2 - from.r.top}px) scale(${k})` }], { duration: to.secs * 920, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" });
-  const done = () => { if (ghost !== g) return g.remove(); ghost = null; stage.landed(); requestAnimationFrame(() => requestAnimationFrame(() => g.remove())); };
+  const done = () => { if (ghost !== g) return g.remove(); stage.landed(() => requestAnimationFrame(() => { g.remove(); if (ghost === g) ghost = null; })); };
   way.onfinish = done; way.oncancel = done;
   return true;
 }

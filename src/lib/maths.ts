@@ -1,9 +1,9 @@
 // A line of maths as a tree, from a small part of TeX: x_{i}, W^{T}, \frac{a}{b}, \sqrt{a}, \sum_{i}, \text{softmax},
 // \hat{x}, Greek letters and a few signs. \part{gate}{g} ties a symbol to the part of the picture called "gate":
-// pointing at one lights the other.
+// pointing at one lights the other. \quad stands between two lines of maths.
 
 export type Node =
-  | { t: "sym"; s: string; kind: "var" | "num" | "op" | "word" | "open" | "close" | "space" }
+  | { t: "sym"; s: string; kind: "var" | "num" | "op" | "word" | "open" | "close" | "comma" | "space" }
   | { t: "row"; c: Node[] }
   | { t: "script"; base: Node; sub?: Node; sup?: Node }
   | { t: "frac"; a: Node; b: Node }
@@ -16,6 +16,8 @@ const SIGNS: Record<string, string> = {
 };
 const GREEK: Record<string, string> = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", theta: "θ", lambda: "λ", mu: "μ", sigma: "σ", tau: "τ", phi: "φ", eta: "η", rho: "ρ", pi: "π", Delta: "Δ", Sigma: "Σ" };
 
+/** The lines of maths in it. They stand beside each other where there is room. */
+export const lines = (tex: string) => tex.split("\\quad").map((q) => q.trim());
 export function parse(tex: string): Node {
   let i = 0;
   const group = (): Node => { if (tex[i] !== "{") return atom() ?? { t: "row", c: [] }; i += 1; const r = row("}"); i += 1; return r; };
@@ -36,7 +38,7 @@ export function parse(tex: string): Node {
       if (name === "hat" || name === "bar" || name === "tilde") return { t: "over", a: group(), mark: name === "hat" ? "ˆ" : name === "bar" ? "¯" : "˜" };
       if (name === "part") { const id = word(); return { t: "part", id, a: group() }; }
       if (GREEK[name]) return { t: "sym", s: GREEK[name], kind: "var" };
-      if (SIGNS[name]) return { t: "sym", s: SIGNS[name], kind: "op" };
+      if (SIGNS[name]) return { t: "sym", s: SIGNS[name], kind: ["partial", "nabla", "R"].includes(name) ? "word" : "op" };
       throw new Error(`maths: \\${name}`);
     }
     i += 1;
@@ -44,7 +46,7 @@ export function parse(tex: string): Node {
     if (/[a-zA-Z]/.test(c)) return { t: "sym", s: c, kind: "var" };
     if ("([".includes(c)) return { t: "sym", s: c, kind: "open" };
     if (")]".includes(c)) return { t: "sym", s: c, kind: "close" };
-    if (c === ",") return { t: "sym", s: ",", kind: "close" };
+    if (c === ",") return { t: "sym", s: ",", kind: "comma" };
     return { t: "sym", s: c === "-" ? "−" : c === "*" ? "·" : c, kind: "op" };
   }
   function row(end?: string): Node {
@@ -59,6 +61,8 @@ export function parse(tex: string): Node {
       }
       const a = atom();
       if (!a) break;
+      // A minus with nothing before it belongs to the number behind it.
+      if (a.t === "sym" && a.s === "−") { const last = c.findLast((q) => !(q.t === "sym" && q.kind === "space")); if (!last || (last.t === "sym" && (last.kind === "op" || last.kind === "open"))) a.kind = "open"; }
       c.push(a);
     }
     return c.length === 1 ? c[0] : { t: "row", c };
@@ -68,7 +72,7 @@ export function parse(tex: string): Node {
 /** The line as plain text, for a screen reader. */
 export function spoken(n: Node): string {
   switch (n.t) {
-    case "sym": return n.s === " " ? " " : n.kind === "op" ? ` ${n.s} ` : n.s;
+    case "sym": return n.s === " " ? " " : n.kind === "comma" ? ", " : n.kind === "op" ? ` ${n.s} ` : n.s;
     case "row": return n.c.map(spoken).join("");
     case "script": return `${spoken(n.base)}${n.sub ? ` sub ${spoken(n.sub)}` : ""}${n.sup ? ` to the ${spoken(n.sup)}` : ""} `;
     case "frac": return `(${spoken(n.a)}) over (${spoken(n.b)})`;

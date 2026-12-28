@@ -52,9 +52,9 @@ export default {
       if (m) strand(f, o, u2, yo[l.i], u3 + into, to[l.i], c, l.w * l.fan < 0.3 ? 0 : l.w * l.fan + seam, { t: e, back: true, yarn, run: r1 + u2 - u1 });
     }
     if (!m) { const c = C.lit(D, 1), end = lerp(u0 - into, u3 + into, smooth(rise / 0.6)), go = Math.min(end, ug); lane(f, o, u0 - into, go, V, T, c, { yarn: 50 }); lane(f, o, ug, end, V, T * first(0.04), c, { yarn: 50, run: ug - u0 + into }); }
-    // The gates lie over the lanes. Ten of them come out of the one.
-    const here = smooth(lin(rise, 0.2, 0.5));
-    for (const l of lanes) leaves(f, s, o, ug, m === 1 ? yo[l.i] : lerp(V, l.row, m), lerp(T, l.w, m), l.gate, lerp(tall * lerp(1.5, 1, here), Math.max(gh, l.room * lerp(0.74, 0.62, two)), m), lerp(G0, G1, m), { a: (m < 1 ? here : 1) * lerp(0.3, 1, l.on), id: `gate${l.c}`, near: Math.max(l.near, s.at("gate")), hand: l.hand });
+    // The gates lie over the lanes. Ten of them come out of the one; while they lie on each other, all ten together come up as one would.
+    const here = smooth(lin(rise, 0.2, 0.5)), each = 1 - (1 - here) ** lerp(1 / N, 1, m);
+    for (const l of lanes) leaves(f, s, o, ug, m === 1 ? yo[l.i] : lerp(V, l.row, m), lerp(T, l.w, m), l.gate, lerp(tall * lerp(1.5, 1, here), Math.max(gh, l.room * lerp(0.74, 0.62, two)), m), lerp(G0, G1, m), { a: (m < 1 ? each : 1) * lerp(0.3, 1, l.on), id: `gate${l.c}`, near: Math.max(l.near, s.at("gate")), hand: l.hand });
 
     const head = at(o, long / 2, o.A / 2), last = at(o, o.L - long / 2, o.A / 2), bw = wide ? long : wide1, bh = wide ? wide1 : long;
     wordBlock(f, s, 4, "day", { ...head, w: bw, h: bh }, size, 0); wordBlock(f, s, 7, "at", { ...last, w: bw, h: bh }, size, 0);

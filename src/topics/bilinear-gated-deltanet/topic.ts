@@ -26,6 +26,6 @@ export default {
     { title: "Gated Delta Networks: Improving Mamba2 with Delta Rule", href: "https://arxiv.org/abs/2412.06464", by: "Yang, Kautz and Hatamizadeh", year: 2024 },
     { title: "Sprout: bTGA and bGDN", href: "https://github.com/stdlogits/core/tree/main/packages/sprout", by: "Standard Logits", year: 2026 },
   ],
-  near: ["gated-deltanet", "k-and-q-neurons", "bilinear-triply-gated-attention"],
+  near: ["linear-attention", "k-and-q-neurons", "bilinear-triply-gated-attention"],
   scene: () => import("./scene"),
 } satisfies Topic;

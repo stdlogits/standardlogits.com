@@ -54,16 +54,17 @@ export default {
     const C = s.C, st = s.state, { w, h, wide } = s, P = plan(s), blue = C.ramp(DEPTH), p1 = s.p(1), p2 = s.p(2), p3 = s.p(3);
     st.met ??= met();
     SECS[1] = s.step < 1 ? 1 : 2.4; SECS[2] = s.step < 2 ? 1.4 : 2.2; SECS[3] = s.step < 3 ? 1.4 : 1.7;
-    const move = flow(lin(p1, 0, 0.3)), away = smooth(p2 / 0.12), shrink = flow(lin(p2, 0.06, 0.62)), deal = lin(p2, 0.06, 0.62), t = s.still ? 99 : s.t;
+    const hurry = s.to("hurry", s.step < 2 ? 1 : 0, 0.15), full = lerp(0.62, 0.93, hurry); // on the way back it sets out at once
+    const move = s.to("move", s.step > 0 ? 1 : 0, 0.75), away = smooth(p2 / 0.12), shrink = smooth(lin(p2, 0.06, full)), deal = lin(p2, 0.06, full), t = s.still ? 99 : s.t;
 
     // The hundred, and which of them are lit. The picture is seen from further and further away until all of them are in it. In the end each head becomes a ball, and those that say “apple” become one, from the left to the right.
     const head = headed(s), F = crowd(w, head, h - 4, wide), home = F.at(F.mid), base = s.still || st.met ? 1 : smooth(lin(s.t, 1.24, 1.5));
-    const X = lerp(lerp(P.first.x, P.then.x, move), home.x, shrink), big = lerp(P.first.H, P.then.H, move), H = big * Math.pow((F.H * OFF) / big, shrink), told = smooth(lin(p2, 0.76, 0.94));
+    const X = lerp(lerp(P.first.x, P.then.x, move), home.x, shrink), big = lerp(P.first.H, P.then.H, move), H = big * Math.pow((F.H * OFF) / big, shrink), told = smooth(lin(p2, lerp(0.76, 0.84, hurry), lerp(0.94, 0.99, hurry)));
     const talk = p1 * SECS[1] - 0.75, saying = s.step === 1 && talk > 0 && talk < 1.5, Y = lerp(lerp(P.first.base, P.then.base, move), home.y, shrink) - (saying ? Math.abs(Math.sin(talk * 11)) * H * 0.02 : 0);
     if (st.out && s.step > 0) st.out = false;
-    const apples = s.to("apples", COUNT[st.who as string], 0.8), noticed = s.to("lit", p2 < 0.7 && s.step < 3 ? -1 : COUNT[st.put as string] || -1, 0.7), one = order(5039, F.mid), wrong = order(6225, F.mid);
+    const apples = s.to("apples", COUNT[st.who as string], 0.8), noticed = s.to("lit", p2 < lerp(0.7, 0.97, hurry) && s.step < 3 ? -1 : COUNT[st.put as string] || -1, 0.7), one = order(5039, F.mid), wrong = order(6225, F.mid);
     const stand = (k: number, x: number, y: number, z: number, a = 1) => {
-      const wait = 0.45 * ((x - F.left) / (F.right - F.left)) + 0.08 * hash(k * 7 + 2), round = p3 <= 0 ? 0 : flow(lin(p3, wait, wait + 0.45)), yes = smooth(noticed - one[k]) * (1 - round), apple = smooth(apples - wrong[k]) * smooth(lin(round, 0.35, 1)), H1 = z * lerp(1, 1 / OFF, yes);
+      const wait = 0.45 * ((x - F.left) / (F.right - F.left)) + 0.08 * hash(k * 7 + 2), round = p3 <= 0 ? 0 : flow(lin(p3, wait, wait + 0.45)), yes = s.to(`yes${k}`, noticed - one[k] > 0.5 ? 1 : 0, 0.2) * (1 - round), apple = s.to(`apple${k}`, apples - wrong[k] > 0.5 ? 1 : 0, 0.2) * smooth(lin(round, 0.35, 1)), H1 = z * lerp(1, 1 / OFF, yes);
       const c = blend(C.paper, blend(C.rest, blue, Math.max(yes, apple)), a), whole = 1 - smooth(lin(round, 0, 0.6));
       if (round < 1) figure(f, s, x, y, H1, c, { whole, head: round <= 0 });
       if (round <= 0) return;
@@ -76,7 +77,7 @@ export default {
       const near = H / (F.H * OFF);
       for (let k = 0; k < 100; k += 1) {
         if (k === F.mid) continue;
-        const to = F.at(k), x = X + (to.x - home.x) * near, y = Y + (to.y - home.y) * near, over = Math.max(H * 0.5 - x, x + H * 0.5 - w, H - y, y - h, 0), a = near < 1.001 ? 1 : 1 - smooth(over / (H * 0.6));
+        const to = F.at(k), x = X + (to.x - home.x) * near, y = Y + (to.y - home.y) * near, room = Math.min(x - H * 0.5, w - x - H * 0.5, y - H, h - y), a = smooth(room / H + lerp(0.25, 1, smooth(lin(shrink, 0.7, 1)))); // the closer to rest, the farther out they begin to show
         const come = a * smooth(lin(p2, 0.09, 0.2)); // once the answer has left
         if (come > 0.01) stand(k, x, y, H, come);
       }
@@ -95,7 +96,7 @@ export default {
     const { size } = P, gone = 1 - smooth(p2 / 0.14), near = (1 + 0.06 * s.at("arrow")) * gone, cw = measure(WORD, size, 600) + size * 1.24, ch = size * 1.75, into = Math.min(flow(lin(come, 0.3, 1)), smooth(lin(kept, 0.2, 1))), px = lerp(tail - cw / 2 + thick(s) * 0.8, hx, into), seen = smooth(come * 6);
     if (there > 0) direction(f, s, tail, hy, tip, hy, { c: C.ink, t: there });
     // Its own “ocean” comes out from behind its head, goes to its line and then along it.
-    const own = REPLY.indexOf(WORD), its = P.text.at[own], step = 0.13, fly = s.step < 1 ? 1 : flow(lin(talk, (own - 3.4) * step, (own - 3.4) * step + 0.6)), ox = lerp(hx, its.x + its.w / 2, fly), oy = lerp(hy, P.top + (its.line + 0.5) * P.lead, smooth(fly * 1.7)), mine = (s.step < 1 ? smooth(lin(p1, 0.3, 0.8)) : 1) * (1 - away);
+    const own = REPLY.indexOf(WORD), its = P.text.at[own], step = 0.13, fly = s.step < 1 ? 1 : smooth(lin(talk, (own - 5.6) * step, (own - 5.6) * step + 0.95)), ox = lerp(hx, its.x + its.w / 2, fly), oy = lerp(hy, P.top + (its.line + 0.5) * P.lead, smooth(fly * 1.7)), mine = (s.step < 1 ? smooth(lin(p1, 0.3, 0.8)) : 1) * (1 - away);
     if (p1 > 0 && fly > 0 && mine > 0) f.cell(ox, oy, its.w + 2 * MARK.pad * P.say, MARK.tall * P.say, blue, { r: P.say * MARK.r, a: mine });
     // It blinks when the word has come in.
     const blink = s.still ? 0 : Math.max(0, 1 - Math.abs(lin(come, 0.86, 1) - 0.6) * 5) * (come < 1 ? 1 : 0);
@@ -107,7 +108,7 @@ export default {
     if (p1 > 0 && away < 1) {
       REPLY.forEach((q, i) => {
         const r = P.text.at[i], y = P.top + (r.line + 0.5) * P.lead, look = { size: P.say, weight: 500, align: -1 } as const;
-        if (i === own) { const out = fly >= 1 ? 1 : smooth(lin(Math.hypot(ox - hx, oy - hy) - d / 2, r.w * 0.3, r.w * 0.75)); if (out > 0) f.word("own", q, ox - r.w / 2, oy, { ...look, tone: "paper", a: mine * out }); return; }
+        if (i === own) { const out = Math.max(smooth(lin(fly, 0.7, 0.95)), smooth(lin(Math.hypot(ox - hx, oy - hy) - d / 2, r.w * 0.2, r.w * 1.5))); if (out > 0) f.word("own", q, ox - r.w / 2, oy, { ...look, tone: "paper", a: mine * out }); return; }
         const a = s.step < 1 ? smooth(lin(p1, 0.3, 0.8)) : smooth((talk - i * step) / 0.12); if (a > 0) f.word(`r${i}`, q, r.x, y, { ...look, tone: "ink", a: a * (1 - away) });
       });
       if (s.step === 1) f.part({ id: "reply", x: P.text.w / 2, y: P.top + P.high / 2, w: P.text.w + 16, h: P.high + 8, round: 12, name: "Claude’s answer", note: "The start of one answer with the direction for “ocean” injected (Lindsey 2025)." });

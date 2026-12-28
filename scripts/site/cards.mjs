@@ -20,7 +20,7 @@ const LOOK = `
   .wordmark { font-size: 32px !important; }
   .hero h1 { font-size: 104px !important; }
   .home .wordmark { visibility: hidden; }
-  .bar :is(nav, button), .plate-links, .plate-foot, .ask, .down { display: none !important; }`;
+  .bar :is(nav, button), .plate-links, .plate-foot, .explain, .ask, .down { display: none !important; }`;
 
 const only = process.argv.slice(2), names = (await readdir(resolve(root, "dist"))).filter((f) => f.endsWith(".html") && f !== "404.html").map((f) => f.slice(0, -5)).filter((n) => !only.length || only.includes(n));
 await mkdir(out, { recursive: true });
@@ -50,7 +50,7 @@ await Promise.all([0, 1, 2].map(async (lane) => {
     const page = await context.newPage();
     await page.goto(new URL(name === "index" ? "/" : name, base).href, { waitUntil: "load" });
     await page.waitForTimeout(1500);
-    const line = await page.evaluate(() => document.querySelector(".plate-says")?.textContent);
+    const line = await page.evaluate(() => { const p = document.querySelector(".plate-says")?.cloneNode(true); p?.querySelector(".explain")?.remove(); return p?.textContent; });
     for (let k = 0; k < (STEP[name] ?? 0); k += 1) { await page.keyboard.press("ArrowRight"); await page.waitForTimeout(900); }
     await page.evaluate(() => new Promise((done) => { let n = 0; const tick = () => { if ((n += 1) > 300) done(); else requestAnimationFrame(tick); }; tick(); })); // by frames: on a busy machine a picture takes longer to get there
     if (STEP[name]) await page.evaluate((t) => { document.querySelector(".plate-says").textContent = t; }, line);

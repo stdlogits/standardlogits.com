@@ -113,8 +113,8 @@ export function strip(f: Frame, s: Play, values: ArrayLike<number>, x: number, y
 }
 
 /** A name for a part of the picture: with `strong` its title, otherwise a note beside it. `opens`: pressing the part goes to a page. */
-export const label = (f: Frame, key: string, text: string, x: number, y: number, s: Play, o: { a?: number; align?: -1 | 0 | 1; strong?: boolean; size?: number; near?: number; opens?: boolean; glass?: boolean } = {}) =>
-  f.word(key, text, x, y, { size: o.size ?? (o.strong ? s.big : s.small), weight: o.strong ? 600 : 500, align: o.align ?? 0, tone: (o.near ?? 0) > 0.5 || o.strong ? "ink" : "ink2", a: o.a ?? 1, display: o.strong, opens: o.opens, glass: o.glass });
+export const label = (f: Frame, key: string, text: string, x: number, y: number, s: Play, o: { a?: number; align?: -1 | 0 | 1; strong?: boolean; size?: number; near?: number; opens?: boolean; glass?: boolean; below?: boolean } = {}) =>
+  f.word(key, text, x, y, { size: o.size ?? (o.strong ? s.big : s.small), weight: o.strong ? 600 : 500, align: o.align ?? 0, tone: (o.near ?? 0) > 0.5 || o.strong ? "ink" : "ink2", a: o.a ?? 1, display: o.strong, opens: o.opens, glass: o.glass, below: o.below });
 
 /** A number as a share: 97%. */
 export const pct = (p: number, digits = 0) => `${(p * 100).toFixed(p < 0.01 && !digits ? 1 : digits)}%`;
@@ -170,7 +170,7 @@ export function chance(f: Frame, s: Play, key: string, word: string, p: number, 
   // The chip itself is filled, up to a straight edge.
   if (full > 0.5) f.cell(x + w / 2, y, w, h, blend(blend(C.paper, c, 0.42), c, Math.max(over, o.on ?? 0)), { r, a, cut: w - full, id: o.id });
   f.word(key, word, x + o.size * 0.72 - (o.from ?? 0), y, { size: o.size, weight: 600, align: -1, tone: over > 0.5 && !o.from ? "paper" : "ink", a });
-  f.word(`${key}%`, o.text ?? pct(p), x + w - o.size * 0.72, y, { size: o.size, align: 1, tone: p * grow > 0.9 ? "paper" : "ink2", a: a * smooth(grow * 2 - 1) });
+  f.word(`${key}%`, o.text ?? pct(p), x + w - o.size * 0.72, y, { size: o.size, align: 1, tone: p * grow > 0.9 ? "paper" : "ink2", a: a * smooth(grow * 1.5 - 0.5) });
 }
 
 /** A word's line straight through the model, or a part of it: from the depth d0 (0 to 1) to d1, in the colours of the layers. `at` is how far along it a light has come that runs down it, 0 to 1 (over 1 while it leaves; -1: none). */

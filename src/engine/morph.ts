@@ -75,11 +75,11 @@ function kind(d: Float32Array, k: number, worded: boolean) {
 }
 /** How much color a cell has. */
 const strong = (d: Float32Array, k: number) => (Math.max(d[k + 8], d[k + 9], d[k + 10]) - Math.min(d[k + 8], d[k + 9], d[k + 10])) * d[k + 11];
-/** The few marks that lead from one picture to the other, as [old, new]: of each kind the most striking ones, by the shortest ways. */
+/** The few marks that lead from one picture to the other, as [old, new]: of each kind the most striking ones, by the shortest ways. A dot of a field is none next to a large neuron. */
 function leads(a: Frame, b: Frame, free: number[], come: number[], most = 3): [number, number][] {
   const A = a.cells, B = b.cells, words = (f: Frame) => new Set(f.words.filter((w) => w.a > 0.2 && w.text.trim()).map((w) => under(f, w))), wa = words(a), wb = words(b), out: [number, number][] = [];
   for (const what of ["chip", "disc", "tile", "up", "down"]) {
-    const top = (d: Float32Array, all: number[], worded: Set<number>) => all.filter((i) => kind(d, i * CELL, worded.has(i)) === what && (what === "chip" || !all.some((j) => j !== i && d[j * CELL + 11] > 0.3 && over(d, i, j)))).map((i) => ({ i, v: (0.12 + strong(d, i * CELL)) * Math.sqrt(d[i * CELL + 2] * d[i * CELL + 3]) })).sort((p, q) => q.v - p.v).slice(0, most).map((p) => p.i);
+    const top = (d: Float32Array, all: number[], worded: Set<number>) => all.filter((i) => kind(d, i * CELL, worded.has(i)) === what && (what === "chip" || !all.some((j) => j !== i && d[j * CELL + 11] > 0.3 && over(d, i, j) && !beneath(d, i, j)))).map((i) => ({ i, v: (0.12 + strong(d, i * CELL)) * Math.sqrt(d[i * CELL + 2] * d[i * CELL + 3]) })).sort((p, q) => q.v - p.v).filter((p, _, all) => what === "chip" || p.v > all[0].v * 0.35).slice(0, most).map((p) => p.i);
     const p = top(A, free.filter((i) => A[i * CELL + 11] > 0.6), wa), q = top(B, come, wb), ways: [number, number, number][] = [];
     for (const i of p) for (const j of q) {
       const k = i * CELL, m = j * CELL, r = (A[k + 2] * A[k + 3]) / (B[m + 2] * B[m + 3]);
@@ -90,6 +90,8 @@ function leads(a: Frame, b: Frame, free: number[], come: number[], most = 3): [n
   }
   return out;
 }
+/** Whether j is only what a mark was drawn over: something much smaller, or the rim of paper around it. */
+const beneath = (d: Float32Array, i: number, j: number) => { const p = i * CELL, q = j * CELL; return j < i && (d[q + 2] * d[q + 3] < 0.5 * d[p + 2] * d[p + 3] || (Math.hypot(d[p] - d[q], d[p + 1] - d[q + 1]) < 1 && strong(d, q) < 0.05)); };
 /** Whether two cells of a picture lie over one another. */
 const over = (n: Float32Array, i: number, j: number) => { const p = i * CELL, q = j * CELL; return Math.abs(n[p] - n[q]) < (n[p + 2] + n[q + 2]) / 2 - 1 && Math.abs(n[p + 1] - n[q + 1]) < (n[p + 3] + n[q + 3]) / 2 - 1; };
 /** The small cells that go along as themselves, unless something else stands on them. */
@@ -119,6 +121,8 @@ function under(f: Frame, w: Word) {
   for (let j = 0; j < f.n; j += 1) { const q = j * CELL, size = c[q + 2] * c[q + 3]; if (size < best && c[q + 11] > 0.3 && c[q + 7] > 0.5 && Math.abs(x - c[q]) < c[q + 2] / 2 && Math.abs(w.y - c[q + 1]) < c[q + 3] / 2) { best = size; out = j; } }
   return out;
 }
+
+const stands = (f: Frame, w: Word) => { const i = under(f, w); return i < 0 && w.who ? f.owner.subarray(0, f.n).indexOf(w.who) : i; };
 
 /** Which strings go on where another one ends, or nearly there. */
 function links(f: Frame) {
@@ -285,7 +289,7 @@ export function mixFrames(out: Frame, a: Frame, b: Frame, pl: Plan, u: number) {
   // What has come since they set out.
   if (!pl.now.plain) pl.now.rank.forEach((k, i) => { if (k < 0) { const q = put(out, b.cells, i * CELL); out.cells[q + 11] *= smooth((u - 0.3) / 0.45); step(out.cells, q, pl.mx, pl.my, go2, 2); } });
   // Strings let go at their far end and are taken up again once the cells are nearly there.
-  if (pl.twin) for (let i = 0; i < b.m; i += 1) { const k = i * STRING; if (!out.strings.length || (out.m + 1) * STRING > out.strings.length) { const more = new Float32Array(Math.max(STRING * 64, out.strings.length * 2)); more.set(out.strings); out.strings = more; } const q = out.m * STRING; out.m += 1; for (let j = 0; j < STRING; j += 1) out.strings[q + j] = lerp(a.strings[k + j], b.strings[k + j], all); }
+  if (pl.twin) for (let i = 0; i < b.m; i += 1) { const k = i * STRING; if (!out.strings.length || (out.m + 1) * STRING > out.strings.length) { const more = new Float32Array(Math.max(STRING * 64, out.strings.length * 2)); more.set(out.strings); out.strings = more; } const q = out.m * STRING; out.m += 1; const was = i < a.m ? a.strings : b.strings; for (let j = 0; j < STRING; j += 1) out.strings[q + j] = lerp(was[k + j], b.strings[k + j], all); if (i >= a.m) out.strings[q + 11] *= all; /* it has come since */ }
   const cam = pl.way === "into" ? all : 0, z = Math.exp(Math.log(pl.zoom) * cam), X = lerp(pl.cx, pl.mx, cam), Y = lerp(pl.cy, pl.my, cam);
   const sput = (f: Frame, i: number) => {
     out.m += 1;
@@ -303,26 +307,30 @@ export function mixFrames(out: Frame, a: Frame, b: Frame, pl: Plan, u: number) {
   }
   if (on > 0 && !pl.twin) for (let i = 0; i < b.m; i += 1) {
     const q = sput(b, i), d = out.strings, p = pl.tied[i * 2] * 2, r = pl.tied[i * 2 + 1] * 2;
-    if (pl.link[1][i]) d[q + 11] *= on; else d[q + 10] = lerp(d[q + 9], d[q + 10], on);
+    const end = (k: number, j: number) => (k < 0 ? 0 : pl.off[k + j]), bent = cross ? Math.hypot(end(p, 0) - end(r, 0), end(p, 1) - end(r, 1)) : 0, now = on * (1 - smooth((bent - 40) / 160)); // while its ends are still far from standing to one another as they will, a line would be drawn out of shape
+    if (pl.link[1][i]) d[q + 11] *= now; else d[q + 10] = lerp(d[q + 9], d[q + 10], now);
     for (let j = 0; j < 8; j += 1) { const u = (j >> 1) / 3; d[q + j] += (p < 0 ? 0 : pl.off[p + (j & 1)] * (1 - u)) + (r < 0 ? 0 : pl.off[r + (j & 1)] * u); }
   }
   // Words: one that stands in both pictures goes along; the others go and come with what they stand on.
   const old = new Map(a.words.map((w, n) => [w.key, { w, n }]));
   const fresh = smooth((u - (cross && !alone ? 0.25 : alone ? 0.66 : 0.38)) / 0.32), soon = smooth((u - 0.44) / 0.3), stale = 1 - smooth(u / (alone ? 0.6 : cross ? stay : 0.22));
+  // On a chip that becomes another the two words follow one another closely, so that it never goes along blank.
+  const last = 1 - smooth((u - 0.14) / 0.28), next = smooth((u - 0.36) / 0.26);
   const near = time(0), grown = lerp(pl.small, 1, near);
-  const word = (w: Word, more: Partial<Word>) => out.words.push({ ...w, ...more });
+  const mist = smooth((u - 0.7) / 0.3), word = (w: Word, more: Partial<Word>) => out.words.push({ ...w, ...more }), clear = (w: Word) => (w.glass ? { mist } : {}); // the frosted glass under a word comes last: until then marks pass there
   b.words.forEach((w) => {
-    const o = old.get(w.key)?.w, i = pl.on.get(w.key) ?? -1;
+    // In another room of the same picture a word that is new there goes along with what it stands on, or with the part it was drawn for.
+    const o = old.get(w.key)?.w, i = pl.on.get(w.key) ?? (pl.twin ? stands(b, w) : -1);
     // Its old place is told the way the new picture tells it: from the left, the middle or the right.
-    if (o && o.text === w.text) { old.delete(w.key); const from = o.x + ((w.align - o.align) / 2) * (o.align === w.align ? 0 : measure(o.text, o.size, o.weight, o.display)); word(w, { x: lerp(from, w.x, all), y: lerp(o.y, w.y, all), size: lerp(o.size, w.size, all), a: lerp(o.a, w.a, all), ...(o.tone !== w.tone ? { was: o.tone, way: smooth((all - 0.52) / 0.18) } : {}) }); }
-    else if (i >= 0 && !alone) { const c = cross && pl.same[i] < 0 && pl.pair[i] < 0 ? comes(i) : soon; if (c > 0) word(w, { a: w.a * c, x: w.x + pl.off[i * 2], y: w.y + pl.off[i * 2 + 1] }); }
-    else if (pl.way === "into") { if (fresh > 0) word(w, { a: w.a * fresh, x: lerp(pl.cx, pl.mx, near) + (w.x - pl.mx) * grown, y: lerp(pl.cy, pl.my, near) + (w.y - pl.my) * grown, size: w.size * grown }); }
-    else if (fresh > 0) word(w, { a: w.a * fresh, x: pl.mx + (w.x - pl.mx) * go2, y: pl.my + (w.y - pl.my) * go2 });
+    if (o && o.text === w.text) { old.delete(w.key); const from = o.x + ((w.align - o.align) / 2) * (o.align === w.align ? 0 : measure(o.text, o.size, o.weight, o.display)); word(w, { x: lerp(from, w.x, all), y: lerp(o.y, w.y, all), size: lerp(o.size, w.size, all), a: lerp(o.a, w.a, all), ...(o.tone !== w.tone ? { was: o.tone, way: smooth((all - 0.52) / 0.18) } : {}), ...(o.glass ? {} : clear(w)) }); }
+    else if (i >= 0 && !alone) { const c = pl.same[i] >= 0 || pl.pair[i] >= 0 ? next : cross ? comes(i) : soon; if (c > 0) { const q = i * CELL, k = pl.twin ? lerp(a.cells[q + 2], B[q + 2], all) / Math.max(1, B[q + 2]) : 1; word(w, { a: w.a * c, x: B[q] + pl.off[i * 2] + (w.x - B[q]) * k, y: B[q + 1] + pl.off[i * 2 + 1] + (w.y - B[q + 1]) * k, ...clear(w) }); } }
+    else if (pl.way === "into") { if (fresh > 0) word(w, { a: w.a * fresh, x: lerp(pl.cx, pl.mx, near) + (w.x - pl.mx) * grown, y: lerp(pl.cy, pl.my, near) + (w.y - pl.my) * grown, size: w.size * grown, ...clear(w) }); }
+    else if (fresh > 0) word(w, { a: w.a * fresh, x: pl.mx + (w.x - pl.mx) * go2, y: pl.my + (w.y - pl.my) * go2, ...clear(w) });
   });
-  if (stale > 0) for (const { w, n } of old.values()) {
+  if (stale > 0 || last > 0) for (const { w, n } of old.values()) {
     const { i, x, y } = pl.went[n];
-    if (cross && i >= 0) word(w, { key: `~${w.key}`, a: w.a * stale, x: w.x + B[i * CELL] + pl.off[i * 2] - x, y: w.y + B[i * CELL + 1] + pl.off[i * 2 + 1] - y });
-    else word(w, { key: `~${w.key}`, a: w.a * stale, x: cam ? X + (w.x - pl.cx) * z : pl.cx + (w.x - pl.cx) * go1, y: cam ? Y + (w.y - pl.cy) * z : pl.cy + (w.y - pl.cy) * go1 });
+    if (i >= 0 && !alone) { if (last > 0) word(w, { key: `~${w.key}`, a: w.a * last, x: w.x + B[i * CELL] + pl.off[i * 2] - x, y: w.y + B[i * CELL + 1] + pl.off[i * 2 + 1] - y }); }
+    else if (stale > 0) word(w, { key: `~${w.key}`, a: w.a * stale, x: cam ? X + (w.x - pl.cx) * z : pl.cx + (w.x - pl.cx) * go1, y: cam ? Y + (w.y - pl.cy) * z : pl.cy + (w.y - pl.cy) * go1 });
   }
   if (u > 0.6) out.parts.push(...b.parts);
 }

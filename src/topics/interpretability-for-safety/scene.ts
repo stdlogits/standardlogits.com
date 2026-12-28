@@ -63,13 +63,23 @@ export default {
       }
     }
     // The ways of checking, each under its own glass: the first reads what is written, the others look below.
-    const up = s.p(2), at = spots(s.w, s.h, s.wide, s.small);
+    const up = s.p(2), at = spots(s.w, s.h, s.wide, s.small), two = smooth(s.to("two", s.wide && WAYS.some((o, i) => i > 1 && Math.abs(at[i].y - at[i - 1].y) < 4 && (measure(o.name, s.small) + measure(WAYS[i - 1].name, s.small)) / 2 + s.small * 1.2 > at[i].x - at[i - 1].x) ? 1 : 0, 0.3));
+    // Side by side in a narrow room they move apart, as far as it goes. On the narrowest they are a little smaller.
+    const named = at.map((q) => q.x), beside = (i: number) => !s.wide && i > 1 && Math.abs(at[i].y - at[i - 1].y) < 4, z = Math.min(s.small, ...WAYS.map((o, i) => (beside(i) ? (s.w - s.small * 1.4) / measure(`${WAYS[i - 1].name}${o.name}`, 1) : s.small)));
+    for (let i = 2; i < WAYS.length; i += 1) {
+      const a = measure(WAYS[i - 1].name, z), b = measure(WAYS[i].name, z), least = (a + b) / 2 + z * 1.3, need = least - at[i].x + at[i - 1].x;
+      if (beside(i) && need > 0) { named[i] = Math.min(s.w - b / 2, Math.max(a / 2, at[i - 1].x - need / 2) + least); named[i - 1] = Math.max(a / 2, Math.min(at[i - 1].x - need / 2, named[i] - least)); }
+    }
     if (up > 0) WAYS.forEach((o, i) => {
-      const come = smooth((up - 0.35 - i * 0.07) / 0.36), near = s.at(o.to), p = at[i], r = p.r * lerp(0.6, 1, come) * (1 + 0.045 * near), v = clamp(p.x / s.w), c = light(s, v);
+      const come = smooth((up - 0.35 - i * 0.07) / 0.36), near = s.at(o.to), p = { ...at[i], y: at[i].y - (i ? two * s.small * 1.1 : 0) }, r = p.r * lerp(0.6, 1, come) * (1 + 0.045 * near), v = clamp(p.x / s.w), c = light(s, v);
       if (come < 0.01) return;
-      glass(f, s, o.to, p.x, p.y, r, { on: come * s.here, clear: 0.76, a: come, edge: C.ramp(v) });
-      f.of(o.to, () => o.draw(f, s, p.x, p.y, r, c, come, 0));
-      label(f, `l-${o.to}`, o.name, p.x, p.y + p.r + s.small * (s.wide || s.h > 380 ? 1.35 : 1.15), s, { a: come, near: 1, glass: i > 0 || p.y + p.r + s.small * 2 > seaLine(s.h, s.wide, true) });
+      f.of(o.to, () => { glass(f, s, o.to, p.x, p.y, r, { on: come * s.here, clear: 0.76, a: come, edge: C.ramp(v) }); o.draw(f, s, p.x, p.y, r, c, come, 0); });
+      // Where the names would touch, they stand in two lines.
+      const under = p.y + p.r + s.small * (s.wide || s.h > 380 ? 1.35 : 1.15), look = { size: z, near: 1 as const, glass: i > 0 || p.y + p.r + s.small * 2 > seaLine(s.h, s.wide, true) }, cut = o.name.lastIndexOf(" ");
+      f.of(o.to, () => {
+        if (two < 1 || cut < 0) label(f, `l-${o.to}`, o.name, named[i], under, s, { ...look, a: come * (cut < 0 ? 1 : 1 - two) });
+        if (two > 0 && cut > 0) [o.name.slice(0, cut), o.name.slice(cut + 1)].forEach((t, k) => label(f, `l${k}-${o.to}`, t, p.x, under + k * s.small * 1.24, s, { ...look, below: k > 0, a: come * two }));
+      });
       if (s.step === 2) f.part({ id: o.to, x: p.x, y: p.y + s.small * 0.7, w: 2 * r, h: 2 * r + s.small * 1.4, round: r, name: o.name, note: o.note, to: o.to });
     });
   },

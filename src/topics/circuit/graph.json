@@ -1,0 +1,149 @@
+{
+ "about": "Neurons of Qwen3.5-2B on “Fact: the capital of the state containing Dallas is”, measured for this site (docs/data-raw/neurons, capitals.json). `p`: the chance of “Austin”. `nodes`: the three that are drawn: word, layer, 1 if it is one of attention's, number, activation, name, how sure Neuron Lens is of it. `swap`: the five activations that are taken from the run with another city, before and after, and what the model then says.",
+ "p": 0.421,
+ "nodes": [
+  [
+   8,
+   20,
+   1,
+   549,
+   13.49,
+   "Texas",
+   80
+  ],
+  [
+   7,
+   4,
+   0,
+   3103,
+   -1.14,
+   "Texas places",
+   70
+  ],
+  [
+   7,
+   3,
+   0,
+   5734,
+   1.0,
+   "Dallas–Fort Worth and others",
+   75
+  ]
+ ],
+ "swap": {
+  "seattle": {
+   "units": [
+    [
+     8,
+     20,
+     1,
+     623,
+     -1.4,
+     14.2,
+     "Pacific Northwest",
+     85
+    ],
+    [
+     8,
+     21,
+     0,
+     447,
+     -0.0,
+     21.4,
+     "Pacific Northwest",
+     90
+    ],
+    [
+     8,
+     20,
+     1,
+     549,
+     13.5,
+     -0.6,
+     "Texas",
+     80
+    ],
+    [
+     8,
+     21,
+     0,
+     1131,
+     -0.9,
+     11.5,
+     "Places after a preposition",
+     40
+    ],
+    [
+     7,
+     0,
+     1,
+     1702,
+     -0.2,
+     0.6,
+     "Capitol Hill and Seattle",
+     60
+    ]
+   ],
+   "says": "Olympia",
+   "p": 0.268,
+   "austin": 0.0052
+  },
+  "oakland": {
+   "units": [
+    [
+     8,
+     20,
+     1,
+     536,
+     -1.0,
+     11.0,
+     "California",
+     85
+    ],
+    [
+     8,
+     20,
+     1,
+     549,
+     13.5,
+     -0.4,
+     "Texas",
+     80
+    ],
+    [
+     8,
+     21,
+     0,
+     1967,
+     -0.1,
+     7.3,
+     "California",
+     70
+    ],
+    [
+     8,
+     21,
+     0,
+     1131,
+     -0.9,
+     4.3,
+     "Places after a preposition",
+     40
+    ],
+    [
+     8,
+     21,
+     0,
+     1668,
+     -8.6,
+     -1.5,
+     "Places after “in” or “at”",
+     50
+    ]
+   ],
+   "says": "Sacramento",
+   "p": 0.377,
+   "austin": 0.021
+  }
+ }
+}

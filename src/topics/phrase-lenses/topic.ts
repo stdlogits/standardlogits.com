@@ -12,7 +12,7 @@ export default {
     "The oracle lens is a model copy trained to write phrases.",
   ],
   symbols: [
-    { tex: "\\text{score}(v) = \\text{cos}(\\Sigma^{-1/2} (\\part{vector}{h} - \\mu) \\, , \\; \\Sigma^{-1/2} (\\part{way}{\\mu_v} - \\mu))", says: "whitened cosine similarity to the mean vector before word v" },
+    { tex: "\\text{score}(v) = \\text{cos}(\\Sigma^{-1/2} (\\part{vector}{h} - \\mu), \\Sigma^{-1/2} (\\part{way}{\\mu_v} - \\mu))", says: "whitened cosine similarity to the mean vector before word v" },
     null,
     { tex: "\\part{copy}{\\text{oracle}}(\\part{vector}{h}) \\to \\text{phrases}", says: "trained until the phrases’ vectors sum to the input vector" },
   ],

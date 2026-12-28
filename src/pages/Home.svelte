@@ -73,8 +73,16 @@
   /** Laid out anew only if something has moved: a phone's window changes its height in the middle of a scroll. */
   let laid = "";
   const place = () => { stage.hero = sky(); const l = lay(), now = JSON.stringify(l); if (now === laid) return; laid = now; stage.lay(l); };
+  /** A finger that sets out across the aurora stays with it. Safari would scroll the page as soon as it also goes up or down. */
+  const holds = (at: HTMLElement) => {
+    let x = 0, y = 0, ours: boolean | null = null;
+    const start = (e: TouchEvent) => { x = e.touches[0].clientX; y = e.touches[0].clientY; ours = e.touches.length > 1 ? false : null; };
+    const go = (e: TouchEvent) => { const dx = Math.abs(e.touches[0].clientX - x), dy = Math.abs(e.touches[0].clientY - y); if (ours === null && dx + dy > 5) ours = dx > dy * 1.2; if (ours && e.cancelable) e.preventDefault(); };
+    at.addEventListener("touchstart", start, { passive: true }); at.addEventListener("touchmove", go, { passive: false });
+    return () => { at.removeEventListener("touchstart", start); at.removeEventListener("touchmove", go); };
+  };
   onMount(() => {
-    let here = true; fits(); const soon = [300, 1200].map((t) => setTimeout(fits, t)); addEventListener("pageshow", fits); addEventListener("resize", fits);
+    let here = true; fits(); const loose = holds(hero!); const soon = [300, 1200].map((t) => setTimeout(fits, t)); addEventListener("pageshow", fits); addEventListener("resize", fits);
     const size = new ResizeObserver(() => { place(); }); size.observe(root!); addEventListener("resize", place);
     void document.fonts.ready.then(() => { if (here) place(); });
     const eyes = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) { there = true; eyes.disconnect(); } }, { rootMargin: "0px 0px -18% 0px" });
@@ -87,7 +95,7 @@
     void tick().then(() => homeward((slug) => it ?? names[PARTS.findIndex((p) => p.t.slug === slug)]));
     if (entering()) arrive([...root!.querySelectorAll(":scope > .topics, .text, .hero")].filter(seen), { delay: card ? 180 : 110, ms: 420 });
     const turn = setInterval(() => { ask = (ask + 1) % ASKS.length; }, 4200);
-    return () => { here = false; clearInterval(turn); soon.forEach(clearTimeout); removeEventListener("pageshow", fits); removeEventListener("resize", fits); size.disconnect(); eyes.disconnect(); removeEventListener("resize", place); stage.hold(); shut(); };
+    return () => { here = false; loose(); clearInterval(turn); soon.forEach(clearTimeout); removeEventListener("pageshow", fits); removeEventListener("resize", fits); size.disconnect(); eyes.disconnect(); removeEventListener("resize", place); stage.hold(); shut(); };
   });
   /** A press on the lights, where they are the page's first picture or its last, opens a glass there. */
   const lights = (e: MouseEvent) => {
@@ -138,7 +146,7 @@
 <style>
   .home { position: relative; margin-top: calc(-1 * var(--bar)); padding-top: 100vh; padding-top: var(--first, 100svh); overflow-x: clip; }
   /* The slogan stands in the middle of the window, and the field under it as far off as such large letters ask for: with less, their tails would seem to touch it. */
-  .hero { --slogan: max(30px, min((100vw - 2 * var(--gutter)) / 8.85, 44px + 3.6vw, 11.4vh, 120px)); --field: clamp(72px, calc(var(--slogan) * 0.7), 84px); --gap: max(calc(var(--slogan) * 0.72), min(5vh, 38px)); --drop: 0px; position: absolute; inset: 0 0 auto; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; height: 100vh; height: var(--first, 100svh); padding: calc(var(--field) + var(--gap) + var(--drop)) var(--gutter) 0; text-align: center; }
+  .hero { pointer-events: auto; touch-action: pan-y pinch-zoom; /* a finger that goes across it parts the aurora */ --slogan: max(30px, min((100vw - 2 * var(--gutter)) / 8.85, 44px + 3.6vw, 11.4vh, 120px)); --field: clamp(72px, calc(var(--slogan) * 0.7), 84px); --gap: max(calc(var(--slogan) * 0.72), min(5vh, 38px)); --drop: 0px; position: absolute; inset: 0 0 auto; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; height: 100vh; height: var(--first, 100svh); padding: calc(var(--field) + var(--gap) + var(--drop)) var(--gutter) 0; text-align: center; }
   h1 { max-width: 14ch; font: 600 var(--slogan)/1.03 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
   .ask { display: flex; align-items: center; gap: 14px; width: min(calc(var(--slogan) * 8.76), 100%); height: var(--field); margin-top: var(--gap); padding: 0 32px 0 30px; border: 0; border-radius: calc(var(--field) / 2); color: var(--ink); cursor: pointer; opacity: 0; scale: 0.92; transition: opacity 500ms var(--ease), scale 700ms cubic-bezier(0.16, 1, 0.3, 1); }
   .ask.up { opacity: 1; scale: 1; transition-delay: 380ms; }

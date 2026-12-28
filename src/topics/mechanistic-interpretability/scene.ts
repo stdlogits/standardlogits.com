@@ -24,7 +24,7 @@ export default {
     const st = s.state; if (st.was !== s.step) { st.since = st.was === undefined ? -9 : s.t; st.was = s.step; }
     const wait = !s.still && s.t - st.since < 0.2, seen = (st.seen ??= []) as number[];
     TOOLS.forEach((o, i) => {
-      const go = at[i], near = s.at(o.to), on = seen[i] = s.to(`on${i}`, wait && seen[i] < 0.5 ? 0 : go.on, go.on ? 0.5 : 0.26), x = s.to(`x${i}`, go.x, 0.95), y = s.wide && go.on ? s.to(`y${i}`, 0, 0.95) + clamp(riverY(x, s.w, s.h), go.r + 4, s.h - go.r - s.small * 2.2) : s.to(`y${i}`, 0, 0.95) + go.y, size = s.to(`r${i}`, go.r, 0.95), r = size * (1 + 0.045 * near);
+      const go = at[i], near = s.at(o.to), on = seen[i] = s.to(`on${i}`, wait && seen[i] < 0.5 ? 0 : go.on, go.on ? 0.5 : 0.26), x = s.to(`x${i}`, go.x, 0.95), size = s.to(`r${i}`, go.r, 0.95), high = s.to(`y${i}`, go.y, 0.95), y = s.wide ? clamp(riverY(x, s.w, s.h), size + 4, s.h - size - s.small * 2.2) : high, r = size * (1 + 0.045 * near);
       if (on < 0.01) return;
       const v = s.wide ? clamp(x / s.w) : clamp(y / s.h), c = light(s, v), close = smooth((size / row - 1.5) / 0.9);
       glass(f, s, o.to, x, y, r, { on: up * on, clear: 0.76, a: on, edge: s.C.ramp(v) });

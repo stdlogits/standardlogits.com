@@ -17,9 +17,10 @@ topic. If the engine lacks something, work around it in the scene and say so.
 
 ## The page
 
-The site draws the page around your picture. From the top: the topic's name; one line under it, which is the only sentence on the
-page and changes with every step; your picture's room; and at the foot, on the left what the picture can be set with, on the right
-Back, the dots and Next. The step in symbols, the links and the sources are behind "More". On a phone the same things stand one
+The site draws the page around your picture. From the top: the topic's name; one line under it, which changes with
+every step; your picture's room; and at the foot, on the left what the picture can be set with, on the right
+Back, the dots and Next. "Explain" at the end of the line opens a paragraph about it, with the step in symbols, and "Sources" the links and the
+sources. Your picture's room gets narrower or lower while the paragraph is open, so draw for whatever room `s` has now. On a phone the same things stand one
 under the other; on a phone on its side the name and the line stand in the bar, so that the picture keeps the height. A page never scrolls.
 
 Your `draw(f, s)` gets a room of `s.w` × `s.h` px. `s.wide` says whether there is room to go sideways (`sideways(w, h)` in
@@ -52,11 +53,14 @@ opens it should feel calm.
 - `steps`: the line for each step after the first, 2 to 5 of them. Every line is one short sentence, **60 characters at most** (about eight
   words), subject first, plain words, no comma if it can do without, curly quotes. It says what the picture is showing at that moment, so that someone who has never heard
   the word understands it. No slogans, no rhetorical questions, no em dashes, no "not X but Y", no "simply", "just", "powerful", "think of it as".
-- `symbols`: the same in symbols, step by step (one entry per step, `null` where the line before still holds). `tex` is the small
+- `symbols`: the step in symbols, which stands under its paragraph (one entry per step, `null` where a step has none). `tex` is the small
   part of TeX in `src/lib/maths.ts`; `says` tells in words what the line computes. Correct and with the paper's own letters where they
-  are well known. `\\part{id}{...}` ties a symbol to the part of the picture with that id.
+  are well known. `\\part{id}{...}` ties a symbol to the part of the picture with that id. `\\quad` parts two formulas, which stand on two lines where it is narrow.
+- `tell.json`, beside `topic.ts`: a list of paragraphs, one for `says` and one for each step, 65 to 95 words each. Each explains its line to
+  someone who has read only the ones before it, and names every technical word it uses. Other topics are linked by themselves
+  (`src/lib/mentions.ts`).
 - `asks`: other names, abbreviations and whole questions that should find the topic.
-- `explore`: where to look for oneself, called by the place's name ("Neuron Lens", "Drowse", "Our film"). The first stands on the page, the others under More.
+- `explore`: where to look for oneself, called by the place's name ("Neuron Lens", "Drowse", "Our film"). The first stands on the page, the others under Sources.
 - `sources`: the paper or post that introduced the idea first, then up to three more. Real titles, authors and years, checked at the
   source. arXiv links as `https://arxiv.org/abs/…`.
 - `up`: the topic it is part of. `near`: up to five related slugs.
@@ -71,7 +75,7 @@ Not: what the line has said already, the model's or a paper's name, "a sketch", 
 of the picture. Whatever else is worth knowing goes on the card that comes up when a part is pointed at. **At most 30 words are to be
 seen at once, and most pictures need fewer than 15.**
 
-Numbers come from real measurements and say whose they are, on a card or under More. Most are Qwen3.5-2B's on the sentence (`docs/data-raw/`,
+Numbers come from real measurements and say whose they are, on a card or under Sources. Most are Qwen3.5-2B's on the sentence (`docs/data-raw/`,
 described in `docs/SOURCES.md`). Where nothing was measured, draw a sketch without numbers. **Never invent a number, a quote or a model's reply.**
 
 ## The look
@@ -150,7 +154,8 @@ name of a part and for a value, `s.small` for whatever else, and `s.text` where 
 `fitting([s.word, s.big, s.small], (size) => …fits…)`; never a size in between, and never a size worked out from the room. Two or three of them in
 one picture are enough. A chip's word and the number on it have the same size. Names are 600, everything else 500; what is lit is 600. Use
 `label(f, key, text, x, y, s, { strong, align, a, opens })`; `strong` for names, `opens: true` if pressing the part goes to another page (it gets an arrow).
-Over lights or strings add `glass: true` (`f.word`). `f.word(key, text, x, y, look)` places text by its capitals' middle, and by its left edge, middle or right edge with
+Over lights or strings add `glass: true` (`f.word`), and `below: true` for the second line of a name. A name that is written another way where the room is narrow
+cross-fades with a spring (`s.to`), each way with a key of its own; drawn inside the `f.of` of the thing it names, it goes along with it while a paragraph opens. `f.word(key, text, x, y, look)` places text by its capitals' middle, and by its left edge, middle or right edge with
 `align` -1, 0, 1. Use `measure(text, size, weight)` to know how wide it is.
 
 **Room round a word** is the same everywhere: a chip in a row has 0.62 of the text's size on both sides (`chips`, `row`, `lineup` and `rowPlan` see to it), a chip
@@ -226,7 +231,7 @@ Between two topics these rules hold, so that a crossing reads as one movement:
 - On the home page the lights thin out around anything written while they pass between two pictures (`texts` in `stage.svelte.ts`, `hush` in `sky.ts`).
 
 The lights are drawn by `sky.ts`: 233,472 points whose places for each formation are worked out once for the size of the window
-(`formations.ts`) and mixed on the graphics card. `curtain.ts` and `drape.ts` hang the aurora and let a hand move it; `tint` in `curtain.ts` and `air` in `colour.ts`
+(`formations.ts`) and mixed on the graphics card. `curtain.ts` and `drape.ts` hang the aurora and let it swing, `parting.ts` opens it where a hand goes through; `tint` in `curtain.ts` and `air` in `colour.ts`
 let its colours wander, and `pane.ts` mirrors its light in the fields. Behind text the lights
 thin out, above the picture's room and below it. The stage stops drawing when nothing moves and less motion was asked for.
 
@@ -262,6 +267,7 @@ The tools expect the dev server at `http://localhost:5200`: `npm run dev -- --po
 ```
 npx svelte-check --tsconfig ./tsconfig.json --threshold warning        # no errors, no warnings
 node tools/audit.mjs <slug>                                            # text that is cut off, too small, wrapped or covered, at every size
+node tools/audit.mjs <slug> --open                                     # the same with the paragraph open (steps.mjs has --open too)
 node tools/steps.mjs <slug> <folder>                                   # every step, on one sheet for each window size
 node tools/steps.mjs <slug> <folder> d --film 2                   # the way to step 2, a picture every 110 ms (--film -1: the way back to step 1)
 node tools/steps.mjs <slug> <folder> d --film 0 --from layer      # how the page grows out of another

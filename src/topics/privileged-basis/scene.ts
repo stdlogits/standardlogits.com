@@ -3,89 +3,75 @@ import { arrow, label } from "../../engine/kit";
 import { clamp, fitting, flow, lerp, lin, smooth, stagger } from "../../engine/maths";
 import { measure } from "../../engine/measure";
 import type { Scene } from "../../engine/play";
-import { at, crisp, D, leaves, num, lane, type Flow } from "../gated-attention/parts";
+import { D } from "../gated-attention/parts";
 import data from "./data.json";
 import { lines, read, through, type V } from "./turn";
 
+// A value as an arrow, put together from what two channels hold: once as they are, and once with the channels turned. Without
+// gates the two arrows are the same whatever the angle. With a gate on each channel they are not.
+
 /** The value a head carries, one long and 30 degrees up, and how far the two gates are open. */
-const VALUE: V = [Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)], GATES: V = [0.15, 0.9], TURN = 35;
+const VALUE: V = [Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)], GATES: V = [0.25, 1], TURN = 35;
 const JOBS = data.jobs as [index: number, pair: string[], note: string][], HALF = JOBS.length / 2;
 type Spot = { x: number; y: number };
 
 export default {
-  secs: [0, 1.7, 3, 2.2],
+  secs: [0, 1.9, 1.5, 1.9],
   controls: [{ kind: "slider", id: "turn", label: "Rotation", from: 1, until: 2, min: 0, max: 60, step: 1, value: TURN, show: (v) => `${v}°` }],
   draw(f, s) {
-    const C = s.C, w = s.w, h = s.h, p1 = s.p(1), p2 = s.p(2), p3 = s.p(3), rise = s.still ? 1 : clamp((s.t - 0.7) / 1.3);
+    const C = s.C, { w, h, wide } = s, p1 = s.p(1), p2 = s.p(2), p3 = s.p(3), rise = s.still ? 1 : clamp((s.t - 0.5) / 1.3), name = s.big, own = C.lit(D, 1), pale = blend(C.paper, own, 0.52);
+    const set = s.to("turn", Number(s.state.turn ?? TURN), 0.14), apart = flow(lin(p1, 0, 0.5)), turned = (set * flow(lin(p1, 0.4, 1)) * Math.PI) / 180, shut = smooth(lin(p2, 0.1, 0.8)), kept = 1 - smooth(lin(p3, 0, 0.36));
+    const goal = [0, 1].map((i) => s.state[`g${i}`] ?? GATES[i]) as V, open = goal.map((v, i) => s.to(`g${i}`, v, 0.4)), g = open.map((v) => lerp(1, v, shut)) as V;
 
-    // The algebra. In the third step the channels turn back, their gates close, and the channels turn again.
-    const set = s.to("turn", Number(s.state.turn ?? TURN), 0.14), t = (set * flow(lin(p1, 0.28, 1)) * (1 - smooth(lin(p2, 0, 0.2)) + flow(lin(p2, 0.66, 1))) * Math.PI) / 180, shut = smooth(lin(p2, 0.44, 0.64)), goal = [0, 1].map((i) => s.state[`g${i}`] ?? GATES[i]) as V, open = goal.map((v, i) => s.to(`g${i}`, v, 0.4)), g = open.map((v) => lerp(1, v, shut)) as V;
-    const c = read(VALUE, t), out = through(VALUE, t, g), before = through(VALUE, 0, g), way = lines(t), corner: V = [way[0][0] * c[0] * g[0], way[0][1] * c[0] * g[0]], apart = Math.hypot(out[0] - before[0], out[1] - before[1]);
-    // The arrow is lit in full. A channel holds a part of it and is as much paler; at last the two are neurons that fire.
-    const hues: RGB[] = c.map((v) => C.lit(D, lerp(0.15 + 0.45 * clamp(v), 1, smooth(lin(p3, 0.3, 0.7)))));
-
-    // One round field with the arrow in it, first alone in the middle. Then it makes room for the two channels, whose lanes lead into it: from left to right, or downward in a high room.
-    const o: Flow = h > w * 0.95 ? { wide: false, L: h, A: w } : { wide: true, L: w, A: h }, sq = clamp(Math.min(o.A * (o.wide ? 0.26 : 0.2), o.L * 0.17), 42, 140), run = clamp(o.L * 0.2, 60, 300), R0 = Math.min(w, h) * 0.485, R1 = Math.min(o.A * 0.485, (o.L - sq - run) / 2), U0 = (o.L - sq - run - 2 * R1) / 2, uc = U0 + sq + run + R1, dv = R1 * 0.52;
-    const m = flow(lin(p2, 0.14, 0.44)), kept = 1 - smooth(lin(p3, 0.08, 0.38)), move = flow(lin(p3, 0.3, 0.72)), quiet = 1 - smooth(p3 * 7), R = lerp(R0, R1, m), mid = at(o, lerp(o.L / 2, uc, m), o.A / 2), long = R * 1.8 * kept, lw = clamp(R * 0.04, 4, 11) * kept;
-    // Behind a gate all but shut the picture is flat, and stands lower; opened by hand it needs the whole field.
-    const low = 0.17 * m * (1 - clamp((open[0] - GATES[0]) / (GATES[1] - GATES[0])));
-    const spot = (p: V): Spot => ({ x: mid.x + (p[0] - VALUE[0] / 2) * long, y: mid.y - (p[1] - VALUE[1] / 2 + low) * long }), S = spot([0, 0]), K = spot(corner), E = spot(out);
-
-    // The lanes and the field lie under everything; a lane ends out of sight behind the field's edge.
-    const unit = clamp(o.A * 0.05, 11, 30), rim = uc - Math.sqrt(R1 * R1 - dv * dv) + 8, ug = crisp(f, o, lerp(U0 + sq, rim, 0.46), 2, true), us = U0 + sq / 2, gw = 2 * Math.round(clamp(unit * 0.21, 2.5, 6)), lanes = [0, 1].map((i) => { const T = Math.max(1, Math.round(c[i] * unit)); return { T, v: crisp(f, o, o.A / 2 + (i ? dv : -dv), 2 * Math.round(unit / 2)) }; });
-    const reach = smooth(lin(p2, 0.36, 0.54)) * (1 - smooth(lin(p3, 0.06, 0.26)));
-    f.under(() => {
-      if (reach) lanes.forEach((l, i) => { const from = us + s.big * 1.1, end = lerp(from, rim, reach), cut = Math.min(end, ug); lane(f, o, from, cut, l.v, l.T, hues[i], { yarn: 50 + i }); lane(f, o, cut, end, l.v, Math.max(l.T * g[i], g[i] ? 1.4 : 0), hues[i], { yarn: 50 + i, run: cut - from }); });
-      const r = R * kept; f.cell(mid.x, mid.y, 2 * r, 2 * r, C.wash, { r, a: clamp(r / 8), id: "w7" });
+    // One arrow in the middle, then two: beside each other, or in a high room one over the other. The first channel's name stands on the left.
+    const side = measure("channel 1", name, 600) + name * 0.9, gap = s.text * (wide ? 3 : 1.6), long0 = Math.min((w - side * (wide ? 2 : 1) - 8) / VALUE[0], (h - name * 4) / 0.56, 620), pw = wide ? (w - gap) / 2 : w, ph = wide ? h : (h - gap) / 2, long1 = Math.min((pw - side - 8) / VALUE[0], (ph - name * (wide ? 2.6 : 1.4)) / 0.86), long = lerp(long0, long1, apart), lw = clamp(long * 0.017, 4, 10), head = lw * 3 + 4;
+    const start = (k: number): Spot => { const x1 = (wide ? k * (pw + gap * 0.7) : 0) + (pw - side - VALUE[0] * long1) / 2 + side, y1 = wide ? h / 2 + 0.325 * long1 : k * (ph + gap) + ph / 2 + (k ? 0.325 : 0.27) * long1; return { x: lerp((w - VALUE[0] * long0) / 2 + (wide ? 0 : side / 2), x1, apart), y: lerp(h / 2 + 0.25 * long0, y1, apart) }; };
+    const seen = [0, 1].map((k) => {
+      const S = start(k), t = k ? turned : 0, c = read(VALUE, t), ways = lines(t), out = through(VALUE, t, g), at = (x: number, y: number): Spot => ({ x: S.x + x * long, y: S.y - y * long }), corner: V = [ways[0][0] * c[0] * g[0], ways[0][1] * c[0] * g[0]];
+      return { S, K: at(...corner), E: at(out[0], out[1]), full: [at(ways[0][0] * c[0], ways[0][1] * c[0]), at(corner[0] + ways[1][0] * c[1], corner[1] + ways[1][1] * c[1])], out, sides: [[-Math.cos(t), -Math.sin(t)], [Math.sin(t), -Math.cos(t)]] as V[] };
     });
 
-    // The arrow, and the two parts it is made of: one along the first channel, one along the second. Whatever is done to them, the arrow leads from the start of the one to the end of the other.
-    const line = (a: Spot, b: Spot, u: number, wide: number, col: RGB) => { const L = Math.hypot(b.x - a.x, b.y - a.y); if (u <= 0.002 || L < 1) return; const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, k = wide / 2; f.string(a.x - ux * k, a.y - uy * k, a.x + ux * (L * u + k), a.y + uy * (L * u + k), col, { w: wide, silk: false }); };
-    const head = lw * 3 + 4 * kept, part = (k: number) => Math.max(s.at(`c${k}`), s.at("lanes")), first = smooth(lin(rise, 0.42, 0.7)), second = smooth(lin(rise, 0.64, 0.95)), last = Math.hypot(E.x - K.x, E.y - K.y), bare = Math.min(1, Math.max(0, last - head - lw * 1.4) / Math.max(last, 1));
-    const name = s.big, old = smooth((apart - 0.1) / 0.1) * smooth(lin(p2, 0.72, 0.86)) * quiet;
-    // Where it led before the turn.
-    if (old > 0 && kept > 0) { const B = spot(before); arrow(f, S.x, S.y, B.x, B.y, blend(C.wash, C.ink3, 0.55), { w: lw * 0.7, head: head * 0.8, a: old }); }
-    // The turn itself is a hand's: an arc from where the first channel stood to where it stands.
-    { const r = long * 0.24, wide = Math.max(2, lw * 0.5), end = t - (lw * 1.6) / Math.max(r, 1), a = smooth((end - 0.12) / 0.14) * (1 - smooth(m * 3)); if (a > 0.004) { const k = ((4 / 3) * Math.tan(end / 4)) * r, X = S.x + r * Math.sin(end), Y = S.y - r * Math.cos(end), tip = Math.min(lw * 1.7 + 3, r * end * 0.5); f.curve(S.x, S.y - r, S.x + k, S.y - r, X - k * Math.cos(end), Y - k * Math.sin(end), X, Y, C.ink, { w: wide, a }); for (const q of [-0.74, 0.74]) { const back = Math.PI + end - 0.12 + q; f.string(X, Y, X + tip * Math.cos(back), Y + tip * Math.sin(back), C.ink, { w: wide, a }); } } }
-    // The second part ends short of the tip, so that the arrow's head stays clear.
-    // When the picture leaves, the field closes with all that is in it.
-    line(K, { x: lerp(K.x, E.x, bare), y: lerp(K.y, E.y, bare) }, second, lw * (1 + 0.35 * part(1)), hues[1]); line(S, K, first, lw * (1 + 0.35 * part(0)), hues[0]);
-    arrow(f, S.x, S.y, E.x, E.y, C.lit(D, 1), { w: lw, head, t: smooth(lin(rise, 0, 0.42)) });
-    // Which part is which.
-    const named = (1 - smooth(p1 * 5)) * smooth(lin(rise, 0.8, 1));
-    const from = lw + name * 0.6, over = S.y + ((E.y - S.y) * (from + measure("channel 1", name, 600))) / Math.max(1, E.x - S.x) - lw / 2 - name * 1.2;   // clear of the arrow in a low room
-    label(f, "one", "channel 1", S.x + from, Math.min(lerp(S.y, K.y, 0.68), over), s, { strong: true, size: name, align: -1, a: named }); label(f, "two", "channel 2", lerp(K.x, E.x, bare / 2), K.y - lw - name * 0.8, s, { strong: true, size: name, a: named });
-
-    if (reach > 0) {
-      const come = smooth(lin(p2, 0.36, 0.52)) * (1 - smooth(lin(p3, 0.04, 0.2)));
-      lanes.forEach((l, i) => leaves(f, s, o, ug, l.v, l.T, g[i], dv * 1.05 * lerp(1.5, 1, come) * (p3 > 0 ? come : 1), gw * (p3 > 0 ? come : 1), { a: come, near: Math.max(s.at(`gate${i}`), s.at("gates")), hand: s.to(`hand${i}`, goal[i] === GATES[i] ? 0 : 1, 0.3) }));
-      const sign = at(o, ug, lanes[1].v + dv * 0.525 + name * (o.wide ? 0.95 : 0.7)); if (!o.wide || o.A > 300) label(f, "gate", "gate", sign.x, sign.y, s, { strong: true, size: name, align: o.wide ? 0 : -1, a: smooth(lin(p2, 0.5, 0.64)) * quiet });
+    const line = (a: Spot, b: Spot, u: number, width: number, col: RGB, alpha = 1) => { const L = Math.hypot(b.x - a.x, b.y - a.y); if (u <= 0.002 || L < 0.5) return; const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, r = width / 2; f.string(a.x - ux * r, a.y - uy * r, a.x + ux * (L * u + r), a.y + uy * (L * u + r), col, { w: width, silk: false, a: alpha }); };
+    /** A name beside a line whose middle is m, on the side n points to; at the edge of a narrow room it moves away along the line's side, no higher than over what really stands under it. */
+    const beside = (key: string, text: string, m: Spot, n: V, a: number, legs: [Spot, Spot][], held?: [Spot, Spot]) => {
+      if (a <= 0.004) return; const W = measure(text, name, 600) / 2, need = lw / 2 + name * 0.62 + Math.abs(n[0]) * W + Math.abs(n[1]) * name * 0.36, own = m.x + n[0] * need, high = (x: number) => (Math.abs(n[1]) > 0.25 ? m.y + (need - n[0] * (x - m.x)) / n[1] : m.y + n[1] * need);
+      // What a gate holds back runs on past the name: it slides along its own line until it is clear of that.
+      let far = own; if (held && n[0] > 0) for (let j = 0; j < 3; j += 1) { const y = high(far); let edge = -1e4; for (let i = 0; i <= 24; i += 1) { const Y = lerp(held[0].y, held[1].y, i / 24); if (Math.abs(Y - y) < name * 0.6) edge = Math.max(edge, lerp(held[0].x, held[1].x, i / 24)); } far = Math.max(own, edge + W + name * 0.45); }
+      const want = own + s.to(`${key}far`, far - own, 0.25), x = clamp(want, W + 2, w - W - 2), y = high(x);
+      let top = h; for (const [p, q] of legs) for (let i = 0; i <= 12; i += 1) if (Math.abs(lerp(p.x, q.x, i / 12) - x) < W + name * 0.4) top = Math.min(top, lerp(p.y, q.y, i / 12));
+      label(f, key, text, x, n[1] < 0 ? lerp(y, Math.max(y, top - lw / 2 - name * 0.98), smooth(Math.abs(x - want) / name)) : y, s, { strong: true, size: name, a });
+    };
+    const middle = (a: Spot, b: Spot): Spot => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }), first = smooth(lin(rise, 0.42, 0.7)), second = smooth(lin(rise, 0.64, 0.95));
+    for (const k of [1, 0]) {
+      if (k && p1 <= 0) continue;
+      const { S, K, E, full, sides } = seen[k], parts: [Spot, Spot][] = [[S, K], [K, E]], last = Math.hypot(E.x - K.x, E.y - K.y), bare = clamp((last - head * 0.9 - lw) / Math.max(last, 1)), near = (i: number) => Math.max(s.at(`c${k}${i}`), s.at("lanes"), s.step === 2 ? s.at("gates") : 0);
+      // What each gate holds back.
+      if (shut > 0 && kept > 0) f.under(() => { line(K, full[0], 1, lw * 0.5, C.rest, shut * kept); if (g[1] < 0.98) line(E, full[1], 1, lw * 0.5, C.rest, shut * kept); });
+      // The two parts, and what they add up to. The second part ends short of the tip, so that the arrow's head stays clear. At last each closes to one mark.
+      parts.forEach(([a, b], i) => { const end = i ? { x: lerp(a.x, b.x, bare), y: lerp(a.y, b.y, bare) } : b, m = middle(a, b), to = (p: Spot): Spot => ({ x: lerp(m.x, p.x, kept), y: lerp(m.y, p.y, kept) }); line(to(a), to(end), i ? second : first, lw * (1 + 0.35 * near(i)), blend(pale, own, 1 - kept), smooth(kept * 4)); });
+      if (kept > 0) arrow(f, S.x, S.y, E.x, E.y, own, { w: lw, head, t: smooth(lin(rise, 0, 0.42)) * kept, a: smooth(kept * 3) });
+      const told = smooth(lin(rise, 0.8, 1)) * (k ? smooth(lin(p1, 0.6, 0.9)) : 1) * (1 - smooth(p3 * 7)), gates = smooth(lin(p2, 0.4, 0.7)), names = 1 - smooth(lin(p2, 0, 0.3));
+      [0, 1].forEach((i) => { const m = middle(...parts[i]); beside(`name${k}${i}`, `channel ${i + 1}`, m, sides[i], told * names, parts); beside(`gate${k}${i}`, `${Math.round(open[i] * 100)}% open`, m, sides[i], told * gates, parts, [K, full[0]]); });
     }
+    // Whether the two arrows are the same.
+    const same = s.to("same", Math.hypot(seen[0].out[0] - seen[1].out[0], seen[0].out[1] - seen[1].out[1]) < 0.03 ? 1 : 0, 0.3), mark = smooth(lin(p1, 0.35, 0.6)) * (1 - smooth(p3 * 6)), sx = wide ? w / 2 : seen[0].S.x + lerp(0.1, 0.43, lin(h, 300, 400)) * long, sy = wide ? seen[0].S.y - 0.25 * long : h / 2, zs = s.text * (wide ? 1.5 : 1.2);
+    f.word("same", "=", sx, sy, { size: zs, weight: 500, tone: "ink2", a: mark * smooth(same * 2 - 1) }); f.word("other", "≠", sx, sy, { size: zs, weight: 500, tone: "ink2", a: mark * smooth(1 - same * 2) });
 
-    // Each channel's number, in a square on its part. The squares move out to the head of the lanes, and at last they are two of the head's OV neurons, each a small mark with its two words beside it, and more come out of them.
-    const z = s.wide ? s.word : fitting([s.word, s.big], (q) => 2 * (measure("without", q, 600) + q * 2.6) <= w), G = clamp(z * 1.25, 24, 38), both = (pair: string[]) => (s.wide ? [pair.join("  ·  ")] : pair), longest = Math.max(...JOBS.flatMap(([, pair]) => both(pair).map((t) => measure(t, z, 600)))), own = G + z * 0.7 + longest, apart2 = clamp(w - 2 * own, z, s.wide ? w * 0.14 : z * 1.6), n = JOBS.length, pitch = Math.min(h / (n / 2), s.wide ? z * 3.4 : z * 4.6), left = (w - 2 * own - apart2) / 2 + G / 2;
-    const spots = [0, 1].map((b) => Array.from({ length: n / 2 }, (_, k) => ({ x: left + b * (own + apart2), y: h / 2 + (k - (n / 2 - 1) / 2) * pitch })));
-    const small = s.big * 2.45;
-    for (const b of [0, 1]) {
-      // The second part's middle is that of what the arrow's head leaves of it.
-      const [A, B] = b ? [K, E] : [S, K], half = b ? bare / 2 : 0.5, seat = at(o, us, lanes[b].v), side = Math.max(small, lerp(R0 * 0.33, sq, m) * Math.sqrt(Math.max(c[b], 0))) * smooth(lin(p1, 0, 0.32)), here = { x: lerp(lerp(A.x, B.x, half), seat.x, m), y: lerp(lerp(A.y, B.y, half), seat.y, m) };
-      for (let k = HALF - 1; k >= 0; k -= 1) {
-        // The others lie under the one they come out of.
-        const j = b * HALF + k, [index, pair] = JOBS[j], main = k === 0, home = { x: lerp(here.x, spots[b][0].x, move), y: lerp(here.y, spots[b][0].y, move) };
-        if (!main && (p3 <= 0.36 || k >= n / 2)) { f.cell(home.x, home.y, 0, 0, hues[b], { a: 0 }); continue; }
-        const late = (k - 1) / Math.max(n / 2 - 2, 1), go = main ? 0 : flow(stagger(lin(p3, 0.44, 0.84), 1 - late, 0.35)), grow = main ? move : flow(stagger(lin(p3, 0.6, 1), late, 0.3)), p = spots[b][k], x = lerp(home.x, p.x, go), y = lerp(home.y, p.y, go);
-        const size = lerp(main ? side * (1 + 0.08 * s.at(`c${b}`)) : G * smooth(go * 5), G, grow) * (1 + 0.03 * s.at(`j${j}`));
-        f.cell(x, y, size, size, hues[b], { r: size * 0.25, id: `ov${index - 1024}` });
-        if (main && side > small * 0.5) f.word(`n${b}`, num(c[b]), here.x, here.y, { size: s.big, weight: 600, tone: "ink", a: smooth(lin(p1, 0.18, 0.36)) * (1 - smooth(p3 * 6)) });
-        both(pair).forEach((word, i, all) => f.word(`${j}:${i}`, word, x + G / 2 + z * 0.7, y + (i - (all.length - 1) / 2) * z * 1.32, { size: z, weight: 500, align: -1, tone: "ink", a: smooth(main ? lin(p3, 0.66, 0.84) : lin(grow, 0.8, 1)) }));
-        if (s.step === 3) f.part({ id: `j${j}`, x: p.x - G / 2 + own / 2, y: p.y, w: own + 16, h: Math.min(pitch, Math.max(44, G * 1.5)), round: 12, name: `OV neuron ${index}`, note: JOBS[j][2], href: `https://neuron-lens.com/qwen3.5-2b/L15/ov${index}` });
-      }
-      if (s.step < 3) {
-        const q = s.step === 2 ? seat : { x: lerp(A.x, B.x, half), y: lerp(A.y, B.y, half) }, wide = s.step ? Math.max(side, 48) : Math.max(measure("channel 1", name, 600), 60);
-        f.part({ id: "value", x: s.step === 2 ? at(o, uc, o.A / 2).x : w / 2, y: s.step === 2 ? at(o, uc, o.A / 2).y : h / 2, w: 2 * (s.step === 2 ? R1 : R0), h: 2 * (s.step === 2 ? R1 : R0), round: R0, name: s.step === 2 ? "What comes out" : "A value", note: s.step === 2 ? "The output is the sum of the two gated channels." : "Sketch: the value vector of a head with two channels instead of 128." });
-        f.part({ id: `c${b}`, x: q.x, y: q.y, w: s.step ? wide : b ? 0.6 * long : 60, h: s.step ? wide : b ? 60 : 0.5 * long, round: 14, name: `Channel ${b + 1}`, note: "The value of this channel sets the length of this component." });
-      }
+    // At last: some of the OV neurons of a real head with gates, each a small mark with its two words beside it. They come out of the parts.
+    const z = wide ? s.word : fitting([s.word, s.big], (q) => 2 * (measure("without", q, 600) + q * 2.6) <= w), G = clamp(z * 1.25, 24, 38), both = (pair: string[]) => (wide ? [pair.join(" · ")] : pair), longest = Math.max(...JOBS.flatMap(([, pair]) => both(pair).map((t) => measure(t, z, 600)))), full = G + z * 0.7 + longest, between = clamp(w - 2 * full, z, wide ? w * 0.14 : z * 1.6), pitch = Math.min(h / HALF, wide ? z * 3.4 : z * 4.6), left = (w - 2 * full - between) / 2 + G / 2;
+    JOBS.forEach(([index, pair, note], j) => {
+      const b = Math.floor(j / HALF), k = j % HALF, seat = { x: left + b * (full + between), y: h / 2 + (k - (HALF - 1) / 2) * pitch }, part = seen[k % 2], from = b ? middle(part.K, part.E) : middle(part.S, part.K), go = flow(stagger(lin(p3, 0.26, 0.9), k / Math.max(HALF - 1, 1), 0.35)), grown = smooth(lin(p3, 0.1, 0.34)), size = G * grown * (1 + 0.03 * s.at(`j${j}`)); if (p3 <= 0) return;
+      const x = lerp(from.x, seat.x, go), y = lerp(from.y, seat.y, go);
+      f.cell(x, y, size, size, own, { r: size * 0.25, id: `ov${index - 1024}` });
+      both(pair).forEach((word, i, all) => f.word(`${j}:${i}`, word, x + G / 2 + z * 0.7, y + (i - (all.length - 1) / 2) * z * 1.32, { size: z, weight: 500, align: -1, tone: "ink", a: smooth(lin(go, 0.72, 1)) }));
+      if (s.step === 3) f.part({ id: `j${j}`, x: seat.x - G / 2 + full / 2, y: seat.y, w: full + 16, h: Math.min(pitch, Math.max(44, G * 1.5)), round: 12, name: `OV neuron ${index}`, note, href: `https://neuron-lens.com/qwen3.5-2b/L15/ov${index}` });
+    });
+
+    // What answers.
+    if (s.step < 3) for (const k of s.step ? [0, 1] : [0]) {
+      const { S, K, E } = seen[k];
+      f.part({ id: `sum${k}`, x: S.x + 0.43 * long, y: S.y - 0.3 * long, w: 0.95 * long, h: 0.86 * long, round: 24, name: s.step === 2 ? "Sum of the gated channels" : s.step && k ? "Rotated channels" : "A value vector", note: s.step === 2 ? "Each gate scales its channel before the two are added." : s.step && k ? "Each channel holds another number now. The two still add up to the same vector." : "Sketch: a head with two channels instead of 128." });
+      ([[S, K], [K, E]] as [Spot, Spot][]).forEach(([a, b], i) => { const m = middle(a, b); f.part({ id: `c${k}${i}`, x: m.x, y: m.y, w: Math.max(48, Math.abs(b.x - a.x)), h: Math.max(48, Math.abs(b.y - a.y)), round: 14, name: s.step === 2 ? `The gate of channel ${i + 1}` : `Channel ${i + 1}`, ...(s.step === 2 ? { note: "Press to open or close it. With equal gates the rotation still cancels.", press: () => { s.state[`g${i}`] = goal[i] > 0.5 ? 0.25 : 1; } } : { note: "The value of this channel sets the length of this component." }) }); });
     }
-    if (s.step === 2) lanes.forEach((l, i) => { const q = at(o, ug, l.v); f.part({ id: `gate${i}`, ...q, w: o.wide ? Math.max(run * 0.5, 40) : dv * 1.4, h: o.wide ? dv * 1.4 : Math.max(run * 0.5, 40), round: 12, name: "A gate", note: "Press to open or close it. With equal gates the rotation still cancels.", press: () => { s.state[`g${i}`] = goal[i] > 0.5 ? 0.15 : 0.9; } }); });
   },
 } satisfies Scene;

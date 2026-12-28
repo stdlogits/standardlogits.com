@@ -15,7 +15,7 @@ export default {
     "With only that weight every answer after B is correct.",
   ],
   symbols: [
-    { tex: "\\part{k}{k_j} \\; \\; \\; \\part{q}{q_i} \\; \\; \\; \\part{v}{o_i}", says: "gated key and gated query and gated output" },
+    { tex: "\\part{k}{k_j} \\quad \\part{q}{q_i} \\quad \\part{v}{o_i}", says: "gated key and gated query and gated output" },
     { tex: "s_{ij} = \\part{q}{q_i} \\cdot \\part{k}{k_j}", says: "TGA: attention score of token i for token j" },
     { tex: "s_{ij} = \\part{q}{q_i}^{T} \\part{wires}{B} \\, \\part{k}{k_j}", says: "bTGA: B is learned and starts as the identity" },
     { tex: "\\part{wires}{B_{31}} = 1.15 \\to 0", says: "one entry of B set to zero" },
@@ -29,6 +29,6 @@ export default {
     { title: "Neuron-Based Attention Might Just Work", href: "https://www.goodfire.com/research/neuron-based-attention-might-just-work", by: "Cammarata et al., Goodfire", year: 2026 },
     { title: "Gated Attention for Large Language Models", href: "https://arxiv.org/abs/2505.06708", by: "Qiu et al.", year: 2025 },
   ],
-  near: ["bilinear-gated-deltanet", "gated-attention", "k-and-q-neurons", "ov-neuron", "induction-head"],
+  near: ["bilinear-gated-deltanet", "gated-attention", "k-and-q-neurons", "ov-neuron"],
   scene: () => import("./scene"),
 } satisfies Topic;

@@ -1,6 +1,6 @@
 import type { Frame } from "../../engine/frame";
 import { SLOT } from "../../engine/kit";
-import { clamp, lerp, smooth, stagger } from "../../engine/maths";
+import { clamp, flow, lerp, lin, smooth, stagger } from "../../engine/maths";
 import { measure } from "../../engine/measure";
 import type { Play, Scene } from "../../engine/play";
 import { answers, answersPart, flowTo, full, lastStep, midAt, model, N, next, passage, path, planOf, put, ringAt, share, swap, way, write, WORDS, type Plan } from "../lens/way";
@@ -12,14 +12,14 @@ const TEXT = { template: WORDS, oracle: "The soldier marched into the night, ⏎
 const POS = { template: data.template.layer, oracle: Math.round(data.oracle.at * 0.01 * N) - 1 }, WIDE = [1, 4, 7, 10], /** With little height between the two lists. */ LOW = [2, 5, 8], TALL = [3, 8];
 
 export default {
-  secs: [0, 1.6, 1.9],
+  secs: [0, 1.9, 1.9],
   draw(f, s) {
     const p1 = s.p(1), p3 = s.p(2), come = s.still ? 1 : clamp((s.t - 0.2) / 1.8), kind: (typeof KINDS)[number] = s.step < 2 ? "template" : "oracle";
     // The room beside or over the layers is that of the longest sentence, so that nothing else moves when the sentence changes.
     const size = (k: (typeof KINDS)[number]) => { const q = passage(s, TEXT[k], 0); return s.wide ? q.wide : q.deep; }, most = KINDS.reduce((a, b) => (size(b) > size(a) ? b : a)), plan = planOf(s, TEXT[most]);
     const said = swap(s, "text", kind), now = said.now, own = passage(s, TEXT[now], plan.top), drop = plan.wide ? 0 : plan.text.deep - own.deep, at = passage(s, TEXT[kind], plan.top), dropAt = plan.wide ? 0 : plan.text.deep - at.deep;
     const mark = { x: s.to("mx", at.mark.x, 0.5), y: s.to("my", at.mark.y + dropAt, 0.5), w: s.to("mw", at.mark.w, 0.5), h: at.mark.h }, P: Plan = { ...plan, text: { ...own, at: own.at.map((q) => ({ ...q, y: q.y + drop })), mark } }, pos = s.to("pos", POS[kind], 0.9);
-    const rows = smooth(come * 3 - 1.6) * (1 - smooth(p3 * 2.6)), oracle = smooth(p3 * 2 - 0.7), left = 1 - smooth(p3 * 2.6), mid = midAt(P, POS.template), Q = !P.wide ? TALL : P.low - P.top > 6 * P.z ? WIDE : LOW;
+    const calm = s.to("calm", s.step < 1 ? 1 : 0, 0.25), rows = smooth(come * 3 - 1.6) * (1 - smooth(p3 * 2.6)), oracle = smooth(p3 * 2 - 0.7), left = 1 - smooth(p3 * 2.6), mid = midAt(P, POS.template), Q = !P.wide ? TALL : P.low - P.top > 6 * P.z ? WIDE : LOW;
 
     write(f, s, P.text, { a: said.a, key: now });
     model(f, s, P, { pos, name: now === "oracle" ? "67% through" : `layer ${POS[now]}`, said: said.a, ring: smooth(come * 3 - 1.4), lit: (l) => smooth(come * 2 - (0.6 * l) / N) });
@@ -28,7 +28,7 @@ export default {
     const T = data.template.rows, z0 = 0.06;
     way(f, s, P, { pos, mid, a: left, t: smooth(come * 2 - 1), m: 1, right: 0, vector: (i) => full(data.template.z[i], z0), out: () => 0, came: () => 0,
       cell: (q, i) => { const n = Q.indexOf(q); return n < 0 ? 0 : full(T[n].t[i], z0); }, seen: (q) => (Q.includes(q) ? 1 : 0), to: pos / (N - 1) });
-    if (rows > 0.004) templates(f, s, P, rows, p1 > 0 && p1 < 1 ? clamp(p1 * 1.6 - 0.4) : clamp(come * 3 - 1.9), mid, Q);
+    if (rows > 0.004) templates(f, s, P, rows, p1 > 0 && p1 < 1 ? lerp(p1 < 0.36 ? 1 - smooth(p1 / 0.36) : lin(p1, 0.38, 0.96), 1, calm) : clamp(come * 3 - 1.9), mid, Q);
     if (oracle > 0.004) copy(f, s, P, oracle, s.step === 2 ? p3 : 1, pos);
     const words = now === "template" ? next : ([["Haiku 4.5", ""]] as [string, string][]);
     answers(f, s, P, { key: "top", v: "top", name: "the model", words, a: smooth(come * 4 - 3) * (P.wide ? 1 : 1 - smooth(p3 * 2.4)), said: said.a, fan: now === "oracle" ? 0 : 1 });
@@ -56,8 +56,8 @@ function templates(f: Frame, s: Play, P: Plan, a: number, t: number, mid: number
   rows.forEach((r, i) => {
     const v = P.low + (Q[i] - 5.5) * P.cell, k = clamp(stagger(t, n > 1 ? i / (n - 1) : 0, 0.4)), u0 = mid + P.side / 2 + 5, w = 1.4 + 26 * Math.max(0, r.score - 0.14) , score = r.score.toFixed(2), wide = measure(r.word, P.z, i ? 500 : 600), all = wide + P.small * 0.45 + measure(score, P.small), x = P.wide ? P.end + P.fan : clamp(P.low - all / 2, 0, P.w - all);
     if (P.wide) flowTo(f, P, [u0, v], [P.end + P.fan - P.small * 0.45, y(i)], c, { w, to: one, a, t1: k }); else flowTo(f, P, [u0, v], [P.end - 2, P.low], c, { w, to: one, a, t1: k });
-    f.word(`t${i}`, r.word, x, y(i), { size: P.z, align: -1, weight: i ? 500 : 600, tone: i ? "ink2" : "ink", a: a * smooth(k * 4 - 3) });
-    f.word(`t${i}p`, score, x + wide + P.small * 0.45, y(i) + 0.12 * (P.z - P.small), { size: P.small, align: -1, tone: "ink2", a: a * smooth(k * 4 - 3) });
+    f.word(`t${i}`, r.word, x, y(i), { size: P.z, align: -1, weight: i ? 500 : 600, tone: i ? "ink2" : "ink", a: a * smooth(k * 1.8 - 0.8) });
+    f.word(`t${i}p`, score, x + wide + P.small * 0.45, y(i) + 0.12 * (P.z - P.small), { size: P.small, align: -1, tone: "ink2", a: a * smooth(k * 1.8 - 0.8) });
   });
 }
 /** The oracle lens: a trained copy of the model takes the vector in and writes phrases. */

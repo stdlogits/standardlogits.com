@@ -15,6 +15,7 @@ import { camera, mixFrames, plan, type Plan } from "./morph";
 import { Overlay } from "./overlay";
 import { Panes, type Glazed } from "./pane";
 import { Paint } from "./paint";
+import { Parting } from "./parting";
 import { Play, type Scene } from "./play";
 import { ABOVE, AHEAD, HUSHES, OVER, Sky, type Glass, type SkyState, type Units } from "./sky";
 
@@ -49,6 +50,10 @@ class Stage {
   rise = 1; lit = 1;
   /** The search is open: the picture steps back, and the sky opens behind what is being looked for. */
   veiled = false;
+  /** A text stands where the picture does, on a phone. */
+  away = false;
+  /** Where a paragraph lies open. */
+  told: Box | null = null; private tell = 0; private page: [number, number, number, number] = [0, 0, 0, 0];
   /** A ripple of light through the aurora. */
   ripple() { this.sk.wave = 0; if (!this.still) { this.drape.pull(0.44, -0.16, 0.05); this.drape.pull(0.56, 0.16, 0.05); } this.wake(); }
   /** The glasses over the lights. A picture sets the ones it has anew each frame; one that is not set any more closes by itself. */
@@ -105,10 +110,11 @@ class Stage {
   private loose = 0;
   private clock = 0; private pointer = { x: -1e4, y: -1e4, on: false, down: false }; private touch = false;
   private levels: Promise<void> | null = null; private off: (() => void)[] = [];
-  private drape = new Drape(0.36, 2.2, 0.85); private pond = new Drape(0.15, 0, 1.05); private hand = { x: 0, y: 0, v: 0, on: false };
+  private drape = new Drape(0.36, 2.2, 0.85); private pond = new Drape(0.15, 0, 1.05); private parting = new Parting(); private hand = { x: 0, y: 0, v: 0, to: [0, 0], fast: 0, on: false };
   private slow = 0; private pace = 0; private tried = 0; private fixed = false; private sway = 0; private cap = 2; private loading = 0;
   /** How much of the picture is there: none while the search is open, unless it shows what it has found. */
   private seen = 1;
+  private get wants() { return (this.veiled ? this.peeking : !this.away) ? 1 : 0; }
   /** The page's own picture, put away while the search shows another in its place, and whether that one is there. */
   private kept: { play: Play | null; tour: Stage["tour"]; box: Box; slug: string } | null = null; private peeking = false;
 
@@ -121,14 +127,18 @@ class Stage {
     const seen = () => { if (document.hidden) { cancelAnimationFrame(this.raf); this.raf = 0; } else this.wake(); };
     document.addEventListener("visibilitychange", seen);
     const size = new ResizeObserver(() => { this.measure(); this.wake(); }); size.observe(canvas);
-    const move = (e: PointerEvent) => { this.touch = e.pointerType !== "mouse"; this.pointer.x = e.clientX; this.pointer.y = e.clientY; this.pointer.on = e.type !== "pointerleave" && !(this.touch && e.type === "pointerup"); if (e.type === "pointerdown") this.pointer.down = true; if (e.type === "pointerup" || e.type === "pointercancel") this.pointer.down = false; };
+    const move = (e: PointerEvent) => { this.touch = e.pointerType !== "mouse"; this.pointer.x = e.clientX; this.pointer.y = e.clientY; this.pointer.on = e.type !== "pointerleave" && !(this.touch && (e.type === "pointerup" || e.type === "pointercancel")); if (e.type === "pointerdown") this.pointer.down = true; if (e.type === "pointerup" || e.type === "pointercancel") this.pointer.down = false; };
     for (const t of ["pointermove", "pointerdown", "pointerup", "pointercancel"] as const) window.addEventListener(t, move, { passive: true });
     document.documentElement.addEventListener("pointerleave", move);
+    // A finger the browser takes over to scroll with is no pointer any more, but its touches are still told: outside a topic's picture the aurora follows it to the end.
+    const trail = (e: TouchEvent) => { const q = e.touches[0]; if (this.play) return; if (!q) this.pointer.on = false; else if (e.type === "touchmove") Object.assign(this.pointer, { x: q.clientX, y: q.clientY, on: true }); };
+    for (const t of ["touchmove", "touchend", "touchcancel"] as const) window.addEventListener(t, trail, { passive: true });
     const calm = matchMedia("(prefers-reduced-motion: reduce)"), calmly = () => { this.still = calm.matches; }; calmly(); calm.addEventListener("change", calmly);
     this.off = [
       () => { canvas.removeEventListener("webglcontextlost", lost); canvas.removeEventListener("webglcontextrestored", back); },
       () => document.removeEventListener("visibilitychange", seen), () => size.disconnect(),
       () => { for (const t of ["pointermove", "pointerdown", "pointerup", "pointercancel"] as const) window.removeEventListener(t, move); document.documentElement.removeEventListener("pointerleave", move); },
+      () => { for (const t of ["touchmove", "touchend", "touchcancel"] as const) window.removeEventListener(t, trail); },
       () => calm.removeEventListener("change", calmly), this.hands(parts),
     ];
     this.start();
@@ -205,6 +215,16 @@ class Stage {
       this.wake(); return;
     }
     this.fit = null; this.box = box; this.pair(this.sk.a, this.sk.b, true); this.wake();
+  }
+  /** A text wants some of the picture's room, or gives it back: everything in the picture goes over to its new place as it is. */
+  yields(box: Box, secs = 0.62) {
+    const b = this.fit?.to ?? this.box; if (b.x === box.x && b.y === box.y && b.w === box.w && b.h === box.h) return;
+    if (this.kept || !this.play || this.still || this.away || this.seen < 0.1) { this.place(box); return; }
+    this.old = this.shown.copy(); this.move(box); this.picture(this.fresh, 0);
+    const s = this.sk, lit = skyOf(this.play.scene, this.play.step) !== "aurora";
+    this.way = { plan: plan(this.old, this.fresh, "across", "", false, lit), u: 0, secs };
+    if (s.b !== "aurora" && !this.caught(s.b, Math.max(secs, (1 - s.go) * s.secs))) { this.at = [this.at[1], this.stand(s.b)]; this.stood = this.room(); s.a = s.b; this.sky?.formations(...this.at); s.go = 0; s.secs = secs; s.even = true; }
+    this.wake();
   }
   /** The home page is being left. */
   hold() { if (this.tour) this.tour.held = true; this.scrolls = () => {}; }
@@ -308,6 +328,8 @@ class Stage {
   private from = ""; private pressed = "";
   /** The word that names a part is the title of the page it opens: it is lifted out of the picture, and set down in it again on the way back. */
   private lifted = ""; private landing = ""; private set = "";
+  /** The word comes up under the title that is set down on it, for there may be more to it: “Layer” lands on “Layer 15”. Once it is there, the title is taken away. */
+  private risen = 1; private there: (() => void) | null = null;
   private naming(f: Frame, title: string, p?: Part) {
     const name = title.toLowerCase(); let best: Word | null = null, d = 1e9;
     for (const w of f.words) { const t = w.text.trim().toLowerCase(), q = p ? Math.hypot(w.x - p.x, w.y - p.y) : 0; if (w.a > 0.3 && !w.turn && q < d && (t === name || t.startsWith(`${name} `))) { best = w; d = q; } }
@@ -319,7 +341,7 @@ class Stage {
   lift(title: string, p: Part) { const at = this.still ? null : this.naming(this.shown, title, p); this.lifted = at?.key ?? ""; return at; }
   /** Where the title of the page that is left will stand as a name in the picture that comes, and how long the way there is. */
   land(title: string, slug: string) { const at = this.way ? this.naming(this.fresh, title, this.fresh.parts.find((p) => p.to === slug)) : null; this.landing = at?.key ?? ""; return at && { ...at, secs: this.way!.secs }; }
-  landed() { this.set = this.landing; this.landing = ""; this.wake(); }
+  landed(there: () => void) { this.set = this.landing; this.landing = ""; this.risen = 0; this.there = there; this.wake(); }
   /** Through which part each topic was last gone into, so that coming out leads back to it. */
   private doors = new Map<string, string>();
   private leave(slug: string) {
@@ -449,6 +471,12 @@ class Stage {
     return { x: w / 2 - this.sway * w * 0.014, y: h * lerp(0.365, 0.385, slim), across: w * lerp(0.5, 0.66, slim), up: h * lerp(0.5, 0.46, slim), aside: r * 0.42, near: 1 + r * 0.06, zenith: 3.1, lean: -this.sway * 0.022, drape: this.drape };
   }
   private dipped = false;
+  /** Whether the aurora has any light at a place on its plane, or within `far` px of it. */
+  private lightAt(x: number, y: number, far: number) {
+    const sky = this.view(), t = this.clock + DAWN;
+    for (let k = 0; k < 3; k += 1) for (let i = 0; i <= 48; i += 1) { const [hx, hy] = hang(k, i / 48, 0, t, sky); if (Math.abs(hx - x) < far && y < hy + far) return true; }
+    return false;
+  }
   /** How far something on the sea is lifted at x (on the screen's own px): by half of the waves that are always there (the sky's `swell`), so that words stay in line, and by all of what a hand stirs up. */
   float(x: number) { const t = this.clock + DAWN; return this.still ? 0 : 0.45 * (4.4 * Math.sin(x * 0.0058 + t * 0.36) + 2.9 * Math.sin(x * 0.0127 - t * 0.52 + 1)) + 0.9 * this.pond.at(x / this.w); }
   /** For the formation the lights come from and the one they go to: how high its water stands, and how deep it is. */
@@ -462,19 +490,18 @@ class Stage {
   private runs(id: string) { const b = this.fit?.to ?? this.box; return this.still ? 0 : id.startsWith("layers") || id === "halves" || id === "~down" ? 1 : id === "river" ? 2 : id === "lens" && !lensPlan(b.w, b.h, sideways(b.w, b.h)).lies ? 3 : 0; }
   /** How much of the lights hangs in the aurora just now. */
   private hung() { const s = this.sk; return lerp(s.a === "aurora" ? 1 : s.a === "held" ? s.hung : 0, s.b === "aurora" ? 1 : 0, smooth(s.go)); }
-  /** A hand that moves through the aurora takes it along a little, and lets it swing. */
+  /** What a hand does to the aurora and to the sea. */
   private stir(dt: number) {
-    const p = this.pointer, h = this.hand, on = p.on && !this.still && !this.play?.scene.drag, v = h.on && on ? clamp((p.x - h.x) / Math.max(dt, 0.004), -2600, 2600) : 0;
-    h.v += (v - h.v) * (1 - Math.exp(-dt * 24)); h.x = p.x; h.y = p.y; h.on = on;
-    const hung = this.hung();
-    if (hung > 0.3 && Math.abs(h.v) > 30) {
-      const sky = this.view();
-      let best = -1, near = 1e9;
-      for (let i = 0; i <= 60; i += 1) { const [x] = hang(0, i / 60, 0, this.clock + DAWN, sky), d = Math.abs(x - p.x); if (d < near) { near = d; best = i / 60; } }
-      const [, y] = hang(0, best, 0, this.clock + DAWN, sky), under = Math.max(0, p.y + this.sunk - y) / 130;
-      if (near < 60) this.drape.pull(best, dt * 0.0026 * hung * h.v * Math.exp(-under * under), 0.034);
+    const p = this.pointer, h = this.hand, on = p.on && !this.still && !this.play?.scene.drag, y = p.y + this.sunk, was = [h.x, h.y] as const, stays = h.on && on, gone = stays ? Math.hypot(p.x - h.x, y - h.y) : 0, v = stays ? clamp((p.x - h.x) / Math.max(dt, 0.004), -2600, 2600) : 0;
+    h.v += (v - h.v) * (1 - Math.exp(-dt * 24)); { const f = gone / Math.max(dt, 0.004); h.fast += (f - h.fast) * (1 - Math.exp(-dt * (f > h.fast ? 20 : 7))); }
+    h.x = p.x; h.y = y; h.on = on;
+    // The aurora parts before it, the wider the faster it goes, and closes again behind it. Where it is only a strip at the top of a page people read, it stays as it is.
+    const part = this.parting, k = (part.lay(this.w, this.hero.h), part.size * lerp(1, 0.6, this.sk.rise)), hung = this.hung();
+    { const q = stays ? 1 - Math.exp(-dt * 16) : 1, at = stays ? [(p.x - was[0]) / Math.max(dt, 0.004), (y - was[1]) / Math.max(dt, 0.004)] : [0, 0]; for (const i of [0, 1]) h.to[i] += (at[i] - h.to[i]) * q; }
+    if (on && hung > 0.3 && this.lightAt(p.x, y, 170 * k)) {
+      const go = Math.hypot(...h.to); if (stays && gone > 0.3 && go > 20) part.stroke(was[0], was[1], p.x, y, h.to[0] / go, h.to[1] / go, k * hung * (44 + 106 * (1 - Math.exp(-h.fast / 900))), lerp(0.3, 1, smooth(h.fast / 1500)), dt);
     }
-    this.drape.tick(dt, 0.1);
+    part.tick(dt); this.drape.tick(dt, 0.1);
     // The water: a bow wave before the hand, a hollow behind it, and a splash where it is pressed.
     const sea = this.seas(), line = Math.max(sea[0], sea[2]), wet = on && (sea[1] > 0 || sea[3] > 0) ? Math.exp(-(((p.y - line) / 110) ** 2)) : 0;
     if (wet > 0.05) {
@@ -541,7 +568,7 @@ class Stage {
     if (!!this.tour !== this.toured) { this.toured = !!this.tour; this.wasY = y; }
     this.y = y; this.ride(); if (this.tour) this.scrolls(y);
     if (this.fit) { const g = this.fit; g.u = Math.min(1, g.u + dt / 0.5); const k = smooth(g.u); this.box = g.u < 1 ? { x: g.to.x, y: lerp(g.from.y, g.to.y, k), w: g.to.w, h: lerp(g.from.h, g.to.h, k) } : g.to; if (g.u >= 1) this.fit = null; }
-    const busy = !!this.way || this.dawn < 1 || !!this.ebb || !!this.fold || !!this.fit || s.secs > 0 || s.open < 1 || s.rise !== this.rise || s.wave >= 0 || this.drape.live || this.pond.live || s.veil !== (this.veiled ? 1 : 0) || this.seen !== (this.veiled && !this.peeking ? 0 : 1) || this.dark !== this.goal || plays.some((p) => p.moving || (p.scene.live && !this.still)) || (this.glasses.size > 0 && !this.still) || moved || this.loose > 0 || s.lag !== 0 || this.sinks !== 0 || this.lying !== (!!this.tour && !this.veiled) || this.pointer.down || this.shift > 0 || this.flights.size > 0;
+    const busy = !!this.way || this.dawn < 1 || !!this.ebb || !!this.fold || !!this.fit || s.secs > 0 || s.open < 1 || s.rise !== this.rise || s.wave >= 0 || this.drape.live || this.pond.live || this.parting.live || s.veil !== (this.veiled ? 1 : 0) || this.seen !== this.wants || this.tell !== (this.told && !this.veiled ? 1 : 0) || this.dark !== this.goal || plays.some((p) => p.moving || (p.scene.live && !this.still)) || (this.glasses.size > 0 && !this.still) || moved || this.loose > 0 || s.lag !== 0 || this.sinks !== 0 || this.lying !== (!!this.tour && !this.veiled) || this.pointer.down || this.shift > 0 || this.flights.size > 0;
     // With nothing but the aurora moving, every other frame is enough.
     this.beat += 1;
     if (!busy && this.beat & 1) return;
@@ -576,19 +603,24 @@ class Stage {
     if (this.warm && s.open >= 1) { this.warm = false; if (!this.still && this.loose <= 0) { this.sky.loosen(); this.loose = 0.12; } }
     if (s.wave >= 0) { s.wave += dt / 0.9; if (s.wave > 1) s.wave = -1; }
     { const to = this.veiled ? 1 : 0, m = dt / (this.veiled ? 0.45 : 0.6); s.veil = this.still || Math.abs(to - s.veil) <= m ? to : s.veil + Math.sign(to - s.veil) * m; }
-    { const to = this.veiled && !this.peeking ? 0 : 1, m = dt / (to ? 0.5 : 0.22); this.seen = this.still || Math.abs(to - this.seen) <= m ? to : this.seen + Math.sign(to - this.seen) * m; }
+    { const q = this.veiled ? null : this.told, to = q ? 1 : 0, m = dt / 0.4; if (q) this.page = [q.x + q.w / 2, q.y + q.h / 2, q.w / 2, q.h / 2]; this.tell = this.still || Math.abs(to - this.tell) <= m ? to : this.tell + Math.sign(to - this.tell) * m; }
+    { const to = this.wants, m = dt / (to ? 0.5 : 0.22); this.seen = this.still || Math.abs(to - this.seen) <= m ? to : this.seen + Math.sign(to - this.seen) * m; }
     for (const g of this.glasses.values()) g.set = false;
     this.picture(this.way ? this.fresh : this.shown, dt);
     if (this.way && this.old) {
       this.way.u += dt / this.way.secs;
       this.way.plan.paper = this.C.paper;
       mixFrames(this.shown, this.old, this.fresh, this.way.plan, clamp(this.way.u));
-      if (this.way.u >= 1) { this.way = null; this.old = null; this.lifted = this.set = ""; }
+      if (this.way.u >= 1) { this.way = null; this.old = null; this.lifted = ""; }
     }
     if (this.ebb) { this.ebb.u += Math.min(real / 1000, 0.12) / this.ebb.secs; if (this.ebb.u >= 1) this.ebb = null; else this.shown.over(this.ebb.f, 1 - smooth(this.ebb.u)); }
     if (this.fold) { const o = this.fold; o.u += dt / SHUTS; if (o.u >= 1) { this.fold = null; if (o.lights) { const s = this.sk; s.a = s.b = "aurora"; s.go = 1; s.secs = 0; s.even = false; this.at = [null, null]; this.sky.formations(null, null); this.dawn = 0; if (this.tour) this.scrub(); } } else { mixFrames(this.folded, o.a, o.b, o.plan, o.u); this.shown.over(this.folded, 1 - smooth((o.u - 0.66) / 0.34)); } }
     if (this.lifted || this.landing) for (const w of this.shown.words) if (w.key === this.landing || w.key === this.lifted || w.key === `~${this.lifted}`) w.a = 0;
-    if (this.set) { const w = this.shown.words.find((x) => x.key === this.set), to = this.fresh.words.find((x) => x.key === this.set); if (w && to) w.a = to.a; }
+    if (this.set || this.there) {
+      const w = this.shown.words.find((x) => x.key === this.set), to = this.way ? this.fresh.words.find((x) => x.key === this.set) : w; this.risen = Math.min(1, this.risen + dt / 0.26);
+      if (w && to) w.a = to.a * smooth(this.risen);
+      if (this.risen >= 1 || !w) { this.there?.(); this.there = null; if (!this.way) this.set = ""; }
+    }
 
     // What flows by itself (the river, a film's frames) starts over where it began: nothing may go after that.
     this.loose = this.still || this.play?.film || this.way?.plan.opens || this.fold || (s.even && s.a.startsWith("opened") && s.b.startsWith("opened")) || Math.max(this.runs(s.a), this.runs(s.b)) > 1 ? 0 : this.flown || s.secs > 0 || s.lag ? 1.1 : Math.max(0, this.loose - dt);
@@ -605,13 +637,14 @@ class Stage {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const st = {
       air: sky, tones: C.sky.map((c, i) => blend(c, sky[i], aurora)) as [RGB, RGB, RGB], was: s.hung,
-      time: this.clock + DAWN, view: this.view(), open: smooth(s.open), glow: lerp(s.glow, 0.66, veil), wave: s.wave, fade: [this.hero.h * 0.98, this.hero.h * 1.3],
-      lights: this.dawn * lerp(here, clamp(lerp(s.glow * lerp(0.75, 1, smooth((s.glow - 0.2) / 0.5)), 0.7, veil)), aurora), go: s.go, even: s.even, sweep: WHOLE.has(plain(s.a)) && WHOLE.has(plain(s.b)) ? (s.b === "lens" && s.a.startsWith("marks") ? -0.24 : 0.24) : 0, from: (r.word + 7) % 8, to: r.word, read: smooth(r.u), beat: r.u, run: [this.runs(s.a), this.runs(s.b)], follow: this.loose > 0, dt, water: this.still ? [0, 0, 0, 0] : this.seas(), pond: this.pond.out, bed: riverBed(this.pool()), calm: this.tour ? [-1e5, 1e5] : [this.box.y, this.box.y + this.box.h], hush: this.texts(), slide: [slide(s.a), slide(s.b)], shift: [shift(s.a), shift(s.b)], top: this.top, sunk: this.sunk, rides: !!this.rode, glasses: here < 1 ? [...this.glasses.values()].map((g) => ({ ...g, on: g.on * here })) : [...this.glasses.values()],
+      time: this.clock + DAWN, view: this.view(), parting: this.parting, open: smooth(s.open), glow: lerp(s.glow, 0.66, veil), wave: s.wave, fade: [this.hero.h * 0.98, this.hero.h * 1.3],
+      lights: this.dawn * lerp(here, clamp(lerp(s.glow * lerp(0.75, 1, smooth((s.glow - 0.2) / 0.5)), 0.7, veil)), aurora), go: s.go, even: s.even, sweep: WHOLE.has(plain(s.a)) && WHOLE.has(plain(s.b)) ? (s.b === "lens" && s.a.startsWith("marks") ? -0.24 : 0.24) : 0, from: (r.word + 7) % 8, to: r.word, read: smooth(r.u), beat: r.u, run: [this.runs(s.a), this.runs(s.b)], follow: this.loose > 0, dt, water: this.still ? [0, 0, 0, 0] : this.seas(), pond: this.pond.out, bed: riverBed(this.pool()), calm: this.tour ? [-1e5, 1e5] : [this.box.y, this.box.y + this.box.h], hush: this.texts(), told: this.page, tell: [smooth(this.tell), +(this.box.x > this.page[0] + this.page[2])], slide: [slide(s.a), slide(s.b)], shift: [shift(s.a), shift(s.b)], top: this.top, sunk: this.sunk, rides: !!this.rode, glasses: here < 1 ? [...this.glasses.values()].map((g) => ({ ...g, on: g.on * here })) : [...this.glasses.values()],
     } satisfies SkyState;
     { const f = this.play?.film; if (f) this.sky.shows(f.of, f.panes, this.box.x, this.box.y); }
     this.paint.time = this.clock; this.paint.dark = C.dark; this.paint.paper = C.paper;
     const panes = this.glazed(dt); this.wasY = y; this.wasSunk = this.sunk;
     this.sky.glow(st, C, w, h, dpr, panes.length > 0); this.paint.low(this.shown, w, h, dpr, st.top, here); this.sky.lights(st, C, w, h, dpr); this.sky.glass(st, C, w, h, dpr); this.paint.high(this.shown, here); this.shift -= 1; this.panes?.draw(panes, this.sky.air, st, C, w, h, dpr);
+    if (this.away && !this.veiled) this.shown.parts.length = 0;
     this.overlay.draw(this.shown, devicePixelRatio || 1, this.rode ? y : 0);
     { const p = ui.part && this.overlay.get(ui.near); if (p && ui.part && (p.name !== ui.part.name || p.note !== ui.part.note || Math.abs(p.x - ui.part.x) + Math.abs(p.y - ui.part.y) + Math.abs(p.w - ui.part.w) > 2)) ui.part = p; else if (ui.part && !p) this.drop(); /* what it was about is not in the picture any more */ }
     // It sleeps once nothing has happened for a while: what the page itself fades in is drawn to its end.

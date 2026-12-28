@@ -30,7 +30,7 @@ export default {
     if (last !== now) { s.state.same = last && both.has(last.id) && both.has(now.id) ? common(last, now, both) : 0; s.state.last = now; }
     const same = s.state.same as number;
     for (const r of REPLIES) {
-      const mine = r === now, v = s.to(`say${r.id}`, mine ? 1 : 0, mine ? (s.step ? 1.1 : 0.5) : 0.3), at = P.text.get(r.id)!, first = P.large.get(r.id), n = r.words.length, seen = (s.state.seen ??= {}) as Record<string, boolean>;
+      const mine = r === now, v = s.to(`say${r.id}`, mine ? 1 : 0, mine ? (s.step ? 1.1 : 0.8) : 0.3), at = P.text.get(r.id)!, first = P.large.get(r.id), n = r.words.length, seen = (s.state.seen ??= {}) as Record<string, boolean>;
       if (v < 0.01 && !mine) { seen[r.id] = false; continue; } // the words both have stay on the screen from the first moment
       if (!seen[r.id]) { seen[r.id] = true; at.forEach((q, i) => { s.set(`x${r.id}.${i}`, q.x); s.set(`y${r.id}.${i}`, q.y + P.drop); }); }
       const from = mine ? same : both.has(r.id) && both.has(now.id) ? common(r, now, both) : 0, given = r.words.findIndex((q) => !q.given);
@@ -38,7 +38,7 @@ export default {
         if (!mine && i < from) return;
         // When the page opens, the arrow comes first and the reply after it.
         const g = first?.[i], u = g ? goes(Math.round((g.y - first![0].y) / (P.big * LARGE))) : 1, X = s.to(`x${r.id}.${i}`, at[i].x, 0.4), Y = s.to(`y${r.id}.${i}`, at[i].y + P.drop, 0.4), x = g ? lerp(g.x, X, u) : X, y = g ? lerp(g.y, Y, u) : Y, size = lerp(P.big, line, u), k = size / P.size, w = at[i].w * k, end = (at[i].end - at[i].x) * k;
-        const told = i < given || s.step > 0 || s.still ? 1 : smooth((s.t - 1.5 - (i - given) * 0.13) / 0.25), a = (mine ? (i < from ? 1 : smooth(stagger(lin(v, 0.22, 1), (i - from) / Math.max(1, n - from), 0.72))) : smooth(v * 2 - 1)) * told, tone = q.given ? "ink2" : "ink";
+        const told = i < given || s.step > 0 || s.still ? 1 : smooth((s.t - 1.5 - (i - given) * 0.13) / 0.25), a = (mine ? (i < from ? 1 : smooth(stagger(lin(v, 0.22, 1), (i - from) / Math.max(1, n - from), 0.55))) : smooth(v * 2 - 1)) * told, tone = q.given ? "ink2" : "ink";
         if (a < 0.01) return;
         if (q.tells) mark(f, x, y, w, size, said, a, lerp(0.86, 1, a) * (1 + 0.03 * s.at("sky")));
         f.word(`${r.id}.${i}`, q.text, x, y, { size, weight: 500, align: -1, tone: q.tells ? "paper" : tone, a });

@@ -14,7 +14,7 @@ export default {
   ],
   symbols: [
     { tex: "p = \\text{softmax}(W_U \\, \\text{norm}(\\part{way}{A} \\, h_{18} + b))", says: "a trained matrix A and bias b for each layer" },
-    { tex: "\\part{way}{A} = I \\; \\; \\; b = 0", says: "initialized at the identity it equals the logit lens" },
+    { tex: "\\part{way}{A} = I \\quad b = 0", says: "initialized at the identity it equals the logit lens" },
     { tex: "\\text{KL}(p_{\\text{model}} \\, | \\, p) \\to \\text{min}", says: "training minimizes the KL divergence from the model’s output" },
     { tex: "p = \\text{softmax}(W_U \\, \\text{norm}(\\part{way}{A_l} \\, h_l + b_l))", says: "each layer l has its own matrix" },
   ],

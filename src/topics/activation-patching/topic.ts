@@ -26,6 +26,6 @@ export default {
     { title: "Locating and Editing Factual Associations in GPT", href: "https://arxiv.org/abs/2202.05262", by: "Meng et al.", year: 2022 },
     { title: "How to use and interpret activation patching", href: "https://arxiv.org/abs/2404.15255", by: "Heimersheim and Nanda", year: 2024 },
   ],
-  near: ["circuit", "attribution-graph", "logit-lens", "attention", "residual-stream"],
+  near: ["circuit", "logit-lens", "attention", "residual-stream"],
   scene: () => import("./scene"),
 } satisfies Topic;

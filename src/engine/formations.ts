@@ -1,6 +1,7 @@
 // Where the model's lights stand in the pictures that use them.
 
 import { modelPlan, OPEN as OPEN_ONE, over } from "../topics/transformer/plan";
+import { attentionPlan, seatAt } from "../topics/attention/plan";
 import { layerPlan } from "../topics/layer/plan";
 import { mlpPlan } from "../topics/mlp/plan";
 import { kindsPlan } from "../topics/atomistic-interpretability/plan";
@@ -66,6 +67,13 @@ const near = (layer: number, kinds: number[], at: (box: { w: number; h: number }
     const d = seat(r, u.count[i], u.rank[i], far, k, 0, exact); far[k] += box.x; far[k + 1] += box.y; far[k + 2] = d * 0.72; far[k + 3] = strength;
   }
   return far;
+};
+
+/** The 2,048 units of one kind in a layer, head by head, as the page about attention has them (topics/attention/plan.ts). */
+const field = (layer: number, kind: number, strength: number): Formation => (u, box) => {
+  const out = near(layer, [], () => [], 0)(u, box), p = attentionPlan(box.w, box.h, sideways(box.w, box.h));
+  for (let i = 0; i < u.n; i += 1) if (u.layer[i] === layer && u.kind[i] === kind) { const k = i * 4, q = seatAt(p, u.index[i]); out[k] = box.x + q.x; out[k + 1] = box.y + q.y; out[k + 2] = p.cell * (kind === 2 ? 0.8 : 0.66); out[k + 3] = strength; }
+  return out;
 };
 
 /** A number that is mostly small, either way: how far from the middle of a stream something floats. */
@@ -322,10 +330,13 @@ export const formations: Record<string, Formation> = {
   river,
   layers: model(), "layers-mid": model({ mid: true }), open: model({ open: true }), loose: model({ loose: true }),
   layer: (u, box) => {
-    const out = near(15, [], () => [], 0)(u, box), p = layerPlan(box.w, box.h, sideways(box.w, box.h));
-    for (let i = 0; i < u.n; i += 1) if (u.layer[i] === 15) { const k = i * 4; hung(out, i, u.kind[i] ? p.attention : p.mlp, true); out[k] += box.x; out[k + 1] += box.y; out[k + 3] = 0; }
+    const out = near(15, [], () => [], 0)(u, box), p = layerPlan(box.w, box.h, sideways(box.w, box.h)), x0 = p.edge + p.gap, half = (p.out - x0) / 2, y = p.words[0].y + 3.5 * p.pitch;
+    // The layer's own lights wait where its halves are drawn.
+    for (let i = 0; i < u.n; i += 1) if (u.layer[i] === 15) { const k = i * 4; hung(out, i, { x: x0 + half * (u.kind[i] ? 0.5 : 1.5), y, w: half, h: p.pitch * 8 }, true); out[k] += box.x; out[k + 1] += box.y; out[k + 3] = 0; }
     return out;
   },
+  // The OV neurons of layer 15, each as strongly lit as it fires; the same with nothing lit by itself; and the pairs of K and Q neurons of layer 17 in their places.
+  attention: field(15, 1, 1), "attention-off": field(15, 1, 1.17), pairs: field(17, 2, 1.17),
   mlp: near(18, [0], (b) => [mlpPlan(b.w, b.h, sideways(b.w, b.h)).field], 1, (b) => mlpPlan(b.w, b.h, sideways(b.w, b.h)).cols),
   // The same with nothing lit by itself: the picture draws the ones that fire.
   "mlp-off": near(18, [0], (b) => [mlpPlan(b.w, b.h, sideways(b.w, b.h)).field], 1.17, (b) => mlpPlan(b.w, b.h, sideways(b.w, b.h)).cols),

@@ -74,7 +74,7 @@ export default {
       ROWS.forEach((r, i) => { if (!i) return; const q = T.text(i); f.word(`text${i}`, r.text, q.x, q.y, { size: T.size, align: T.align, tone: "ink2", a: rows }); });
       NAMES.forEach((n, j) => label(f, `head${j}`, n, T.at(0, j).x, T.head, s, { strong: true, size: fitting([s.big, s.small], (z) => measure("they", z, 600) <= T.c * 0.92), a: rows }));
     }
-    if (lined > 0.003) says(f, s, `says${best}`, NAMES[best], s.to("p", data.moved[picked], 0.5), L.says, { size: L.size, a: lined * smooth(rise * 5 - 3) * (s.step >= 2 ? lerp(0.3, 1, full) : 1), show: s.still ? 1 : flow(smooth(lin(rise, 0.74, 1))), id: "says" });
+    if (lined > 0.003) says(f, s, `says${best}`, NAMES[best], s.to("p", data.moved[picked], 0.5), L.says, { size: L.size, a: lined * smooth(rise * 5 - 3), said: smooth(full), show: s.still ? 1 : flow(smooth(lin(rise, 0.74, 1))), id: "says" });
 
     // What can be pressed.
     const lens = (j: number) => `https://neuron-lens.com/qwen3.5-2b/L21/ov${data.neurons[j]}`, least = Math.max(44, L.d * 1.3);

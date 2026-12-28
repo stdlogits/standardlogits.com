@@ -5,11 +5,15 @@ import type { RGB } from "./colour";
 
 /** Numbers per cell: x y w h · radius triangle turn ring (a layer: 1 and more, whose lights; 3 and more across what runs to the right) · r g b a · cut z bow veil */
 export const CELL = 16;
-/** Numbers per string: the curve's four points · width from to alpha · colour at the start, pulse place · colour at the end, pulse strength · width at the end, melting at the start and at the end, (free) · whose fibres, how far along them it begins, silk (1) or never (-1), (free) */
+/** Numbers per string: the curve's four points · width from to alpha · colour at the start, pulse place · colour at the end, pulse strength · width at the end, melting at the start and at the end, (free) · whose fibres, how far along them it begins, silk (1) or never (-1), a piece of a longer line (1) */
 export const STRING = 28;
 
 export type Tone = "ink" | "ink2" | "ink3" | "paper";
-export interface Word { key: string; text: string; x: number; y: number; size: number; weight: number; align: -1 | 0 | 1; tone: Tone; a: number; display: boolean; song: boolean; turn: number; opens: boolean; glass: boolean;
+export interface Word { key: string; text: string; x: number; y: number; size: number; weight: number; align: -1 | 0 | 1; tone: Tone; a: number; display: boolean; song: boolean; turn: number; opens: boolean; glass: boolean; below: boolean;
+  /** The part it was drawn for (an index into `owners`, 0 for none). */
+  who: number;
+  /** How much of its frosted glass is there (0 to 1), on the way from one picture to another. */
+  mist?: number;
   /** On its way from another tone: which, and how far it has come (0 to 1). */
   was?: Tone; way?: number }
 /** Something in the picture that answers when it is pointed at or pressed. */
@@ -42,6 +46,8 @@ export interface StringLook { w?: number; a?: number; to?: RGB; t0?: number; t1?
   yarn?: number; run?: number;
   /** Silk however thin it is (true), or a plain line however wide (false); otherwise only a wide one is silk. */
   silk?: boolean;
+  /** One piece of a longer line: cut straight where the next piece goes on, instead of round. */
+  piece?: boolean;
   /** What it carries pushes against: dashed (and grey, as in Neuron Lens). */
   against?: boolean }
 export interface WordLook { size?: number; weight?: number; align?: -1 | 0 | 1; tone?: Tone; a?: number; display?: boolean; turn?: number;
@@ -50,7 +56,9 @@ export interface WordLook { size?: number; weight?: number; align?: -1 | 0 | 1; 
   /** The name of a part that opens a page: it gets an arrow. */
   opens?: boolean;
   /** Over lights or strings a word stands on a piece of frosted glass. */
-  glass?: boolean }
+  glass?: boolean;
+  /** The second line of a name: its glass doesn't reach up over the first. */
+  below?: boolean }
 
 const NONE: CellLook = {}, PLAIN: StringLook = {}, QUIET: WordLook = {};
 
@@ -133,13 +141,13 @@ export class Frame {
     d[k + 8] = look.w ?? 1.5; d[k + 9] = look.t0 ?? 0; d[k + 10] = look.t1 ?? 1; d[k + 11] = (look.a ?? 1) * (look.against ? -1 : 1);
     d[k + 12] = c[0]; d[k + 13] = c[1]; d[k + 14] = c[2]; d[k + 15] = look.pulse ?? -1;
     d[k + 16] = e[0]; d[k + 17] = e[1]; d[k + 18] = e[2]; d[k + 19] = look.lit ?? 0;
-    d[k + 20] = look.w1 ?? d[k + 8]; d[k + 21] = look.from ?? 0; d[k + 22] = look.into ?? 0; d[k + 23] = 0; d[k + 24] = look.yarn ?? i % 97; d[k + 25] = look.run ?? 0; d[k + 26] = look.silk === undefined ? 0 : look.silk ? 1 : -1; d[k + 27] = 0;
+    d[k + 20] = look.w1 ?? d[k + 8]; d[k + 21] = look.from ?? 0; d[k + 22] = look.into ?? 0; d[k + 23] = 0; d[k + 24] = look.yarn ?? i % 97; d[k + 25] = look.run ?? 0; d[k + 26] = look.silk === undefined ? 0 : look.silk ? 1 : -1; d[k + 27] = look.piece ? 1 : 0;
   }
 
   word(key: string, text: string, x: number, y: number, look: WordLook = QUIET) {
     const a = look.a ?? 1;
     if (a < 0.004) return;
-    this.words.push({ key, text, x: x + this.ox, y: y + this.oy, size: look.size ?? 14, weight: look.weight ?? 500, align: look.align ?? 0, tone: look.tone ?? "ink2", a, display: look.display ?? false, song: look.song ?? false, turn: look.turn ?? 0, opens: look.opens ?? false, glass: look.glass ?? false });
+    this.words.push({ key, text, x: x + this.ox, y: y + this.oy, size: look.size ?? 14, weight: look.weight ?? 500, align: look.align ?? 0, tone: look.tone ?? "ink2", a, display: look.display ?? false, song: look.song ?? false, turn: look.turn ?? 0, opens: look.opens ?? false, glass: look.glass ?? false, below: look.below ?? false, who: this.who });
   }
   /** A part by its middle. */
   part(p: Omit<Part, "round"> & { round?: number }) { this.parts.push({ ...p, round: p.round ?? 8, x: p.x + this.ox, y: p.y + this.oy }); }
