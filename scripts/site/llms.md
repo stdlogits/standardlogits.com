@@ -10,15 +10,16 @@ Every topic by category: https://standardlogits.com/topics
 
 <!--topics-->
 
-## Our tools
+## Our model and tools
 
+- [Sprout 1.1](https://huggingface.co/stdlogits/sprout-1.1): our language model, trained from scratch to be the most interpretable. Every MLP, OV, K and Q channel in its 16 layers is a gated neuron (204,800 at 903 million parameters). Three sizes, MIT licence. How it works: https://standardlogits.com/sprout
 - [Neuron Lens](https://neuron-lens.com): the MLP neurons and attention neurons of 46 open models with their top texts and the tokens they promote. Its own llms.txt: https://neuron-lens.com/llms.txt
 - [Drowse](https://drowse.ai): steer an open model and monitor its traits during generation, in the browser or on your own GPU.
 
 ## Code and data
 
-- [GitHub: stdlogits](https://github.com/stdlogits): this site, Neuron Lens, Drowse, Neuron Reflection, our experiments and Logprob, the design system they share
-- [Hugging Face: stdlogits](https://huggingface.co/stdlogits): the data behind Neuron Lens, and the lenses
+- [GitHub: stdlogits](https://github.com/stdlogits): this site, Sprout's code (core), Neuron Lens, Drowse, Neuron Reflection, our experiments and Logprob, the design system they share
+- [Hugging Face: stdlogits](https://huggingface.co/stdlogits): the weights of Sprout, the data behind Neuron Lens, and the lenses
 
 ## Write to us
 

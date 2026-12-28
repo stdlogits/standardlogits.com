@@ -25,6 +25,6 @@ export default {
     { title: "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free", href: "https://arxiv.org/abs/2505.06708", by: "Qiu et al.", year: 2025 },
     { title: "Gated Delta Networks: Improving Mamba2 with Delta Rule", href: "https://arxiv.org/abs/2412.06464", by: "Yang, Kautz and Hatamizadeh", year: 2024 },
   ],
-  near: ["ov-neuron", "k-and-q-neurons", "privileged-basis", "neuron", "circuit"],
+  near: ["ov-neuron", "k-and-q-neurons", "sprout", "privileged-basis", "neuron"],
   scene: () => import("./scene"),
 } satisfies Topic;

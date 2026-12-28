@@ -33,7 +33,7 @@ const lies = (id: string) => id[0] === "~", plain = (id: string) => (lies(id) ? 
 
 const skyOf = (s: Scene, step: number) => (typeof s.sky === "function" ? s.sky(step) : s.sky) ?? "aurora";
 /** The formations in which the whole model stands: going from one to another, the lights sweep through layer by layer. */
-const WHOLE = new Set(["aurora", "down", "layers", "layers-mid", "halves", "river", "kinds", "kinds-0", "kinds-1", "kinds-2", "sea", "sea-high", "marks", "marks-high", "name", "lens", "eye", "blossom", "opened", "opened-beside", "opened-small", "four", "two"]);
+const WHOLE = new Set(["aurora", "down", "layers", "layers-mid", "halves", "river", "kinds", "kinds-0", "kinds-1", "kinds-2", "sea", "sea-high", "marks", "marks-high", "name", "lens", "eye", "blossom", "opened", "opened-beside", "opened-small", "four", "two", "sprout", "branch", "branch-last", "block", "twins"]);
 const TIMES = { into: 1, out: 0.95, across: 0.95 };
 /** How long a card takes to open into its page, and a page to close into its card. */
 export const OPENS = 0.72, SHUTS = 0.62;

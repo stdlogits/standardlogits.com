@@ -1,0 +1,20 @@
+{
+  "neurons": [
+    { "kind": "mlp", "layer": 5, "n": 858, "name": "Hunting", "word": "hunts", "text": [["think of trying to ", "hunt", " a vampire"], ["The Wild Dogs ", "hunt", " in"], ["everything she needed: ", "hunting", ""]] },
+    { "kind": "ov", "layer": 14, "n": 139, "name": "Day or night", "word": "at", "text": [["during the day ", "or", " night"], ["the same hot ", "and", " cold reactions"], ["later in the day", "/", "evening"]] },
+    { "kind": "k", "layer": 12, "n": 905, "name": "After a time of day", "word": "and", "text": [["in the field at night", ".", " He would"], ["yesterday evening ", "and", " Sarah had"], ["I sat there until midnight", ",", " when"]] },
+    { "kind": "q", "layer": 3, "n": 881, "name": "The word “day”", "word": "day", "text": [["used to this ", "day", ""], ["the first classes of the ", "day", ""], ["later in the ", "day", " saying"]] }
+  ],
+  "reads": [
+    [0.05, 0.09, 0.17, 0.10, 0.05, 0.11, 0.17, 0.26],
+    [0.03, 0.06, 0.10, 0.10, 0.03, 0.08, 0.21, 0.39],
+    [0.05, 0.07, 0.10, 0.05, 0.05, 0.10, 0.24, 0.33],
+    [0.13, 0.03, 0.02, 0.01, 0.68, 0.02, 0.08, 0.03]
+  ],
+  "mixes": [
+    [1], [0.116, 0.884], [0.161, 0.839], [0.348, 0.652],
+    [0.32, 0.68], [0.023, 0.036, 0.942], [0.036, 0.068, 0.896], [0.04, 0.137, 0.822],
+    [0.057, 0.131, 0.813], [0.008, 0.011, 0.044, 0.936], [0.016, 0.034, 0.059, 0.89], [0.036, 0.081, 0.134, 0.749],
+    [0.062, 0.099, 0.213, 0.626], [0.026, 0.045, 0.067, 0.124, 0.737], [0.061, 0.128, 0.091, 0.183, 0.536], [0.123, 0.174, 0.126, 0.275, 0.302]
+  ]
+}

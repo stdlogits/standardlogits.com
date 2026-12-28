@@ -13,7 +13,7 @@ const ORDER = [
   "lens", "logit-lens", "tuned-lens", "j-lens", "chain-lens", "r-lens", "j-plus-plus-lens", "k-lens", "future-lens", "phrase-lenses", "coda-lens",
   "interpretability", "mechanistic-interpretability", "feature", "probe", "steering-vector", "activation-patching",
   "interpretability-for-safety", "chain-of-thought-monitoring", "activation-monitor", "evaluation-awareness", "adaptive-representation", "introspection",
-  "open-source", "neuron-lens", "drowse",
+  "open-source", "sprout", "neuron-lens", "drowse",
 ];
 const RANK = new Map(ORDER.map((s, i) => [s, i]));
 export const topics: Topic[] = [...all.values()].sort((a, b) => (RANK.get(a.slug) ?? 999) - (RANK.get(b.slug) ?? 999));

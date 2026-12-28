@@ -11,6 +11,7 @@ import { riverY } from "../topics/mechanistic-interpretability/plan";
 import { bulge, lensPlan } from "../topics/neuron-lens/plan";
 import { CORE, flowerAt, flowerPlan, type Flower, type Stand } from "../topics/daughter/plan";
 import { eyePlan } from "../topics/drowse/plan";
+import { along as bend, blockPlan, branchPlan, inLeaf, markPlan, seedPlan, twinPlan, type Plant } from "../topics/sprout/plan";
 import { namePlan, TIGHT } from "../pages/end";
 import { hem, way } from "../pages/home/plan";
 import type { Rect } from "./kit";
@@ -207,12 +208,65 @@ const BLOSSOM = (c: CanvasRenderingContext2D, size = MARK) => {
   for (let i = 0; i < 5; i += 1) { c.save(); c.rotate((i * TAU) / 5); c.fill(petal); c.restore(); }
   c.beginPath(); c.arc(0, 0, 4.4, 0, TAU); c.fill();
 };
+/** A leaf drawn once, 480 by 200, its stalk on the left and its tip on the right: how bright a place is there says how strong a light is. Lit from above, with a bright middle rib, veins that sweep forward from it, and a fine rim. */
+const LEAF = [480, 200] as const;
+const blade = (() => {
+  let known: { at: Float32Array; by: Float32Array } | null = null;
+  return () => {
+    if (known) return known;
+    const [W, H] = LEAF, el = document.createElement("canvas"); el.width = W; el.height = H;
+    const c = el.getContext("2d", { willReadFrequently: true })!, half = H / 2 - 3, a = 6, b = W - 4, rim = new Path2D(), top = new Path2D();
+    const edge = (p: Path2D, k: number) => { p.bezierCurveTo(a + 46, half + 3 - k * 6, a + 74, half + 3 - k * half * 1.02, a + 186, half + 3 - k * half * 0.99); p.bezierCurveTo(a + 300, half + 3 - k * half * 0.96, a + 390, half + 3 - k * half * 0.34, b, half + 3); };
+    const back = (p: Path2D, k: number) => { p.bezierCurveTo(a + 390, half + 3 - k * half * 0.34, a + 300, half + 3 - k * half * 0.96, a + 186, half + 3 - k * half * 0.99); p.bezierCurveTo(a + 74, half + 3 - k * half * 1.02, a + 46, half + 3 - k * 6, a, half + 3); };
+    rim.moveTo(a, half + 3); edge(rim, 1); back(rim, -1); rim.closePath();
+    top.moveTo(a, half + 3); edge(top, 1); top.closePath();
+    const grey = (v: number) => `rgb(${v},${v},${v})`;
+    c.save(); c.clip(rim); c.fillStyle = grey(46); c.fillRect(0, 0, W, H); c.save(); c.clip(top); c.fillStyle = grey(74); c.fillRect(0, 0, W, H); c.restore();
+    c.lineCap = "round";
+    // The veins leave the rib one after the other, bend forward, and thin out before they reach the rim.
+    for (const k of [1, -1]) for (let i = 0; i < 8; i += 1) {
+      const x = a + (k > 0 ? 34 : 54) + i * 50 - i * i * 1.1, far = 92 - i * 5; c.strokeStyle = grey(k > 0 ? 215 : 180);
+      for (const [to, w] of [[1, 3.2], [0.72, 4.8], [0.4, 6.4]]) { c.lineWidth = w - i * 0.24; c.beginPath(); c.moveTo(x, half + 3); for (let t = 0.05; t <= to; t += 0.05) c.lineTo(x + far * (0.42 * t + 0.74 * t ** 2.4), half + 3 - k * half * 1.04 * Math.sin((t * Math.PI) / 2) ** 0.94); c.stroke(); }
+    }
+    c.strokeStyle = grey(255); c.lineWidth = 9; c.beginPath(); c.moveTo(a, half + 3); c.lineTo(b - 40, half + 3); c.stroke();
+    c.strokeStyle = grey(205); c.lineWidth = 9; c.stroke(rim); c.restore();
+    const px = c.getImageData(0, 0, W, H).data, at: number[] = [], by: number[] = []; let sum = 0;
+    for (let x = 0; x < W; x += 1) for (let y = 0; y < H; y += 1) { const i = (y * W + x) * 4; if (px[i + 3] > 127) { at.push(x / W, (y - H / 2) / (H / 2)); by.push(px[i]); sum += px[i]; } }
+    const even = by.length / sum; known = { at: new Float32Array(at), by: new Float32Array(by.map((v) => v * even)) }; return known;
+  };
+})();
+/** So many lights make up the stem; the others are the leaves'. */
+const STEM = 28672 / 233472;
+/** Puts light i of `many` into a plant: into the stem, or into the leaf of its layer, evenly over it. m is how far through the model the light is (0 to 1), and it is written to `out` at q. `much`: how strong leaf k is, or the stem (-1). */
+const planted = (p: Plant, many: number, box: { x: number; y: number }, much: (k: number) => number = () => 1) => {
+  const { at: r, by } = blade(), n = by.length, fit = room(), L = p.leaves.length, crowds = p.leaves.map((l) => ((many * (1 - STEM)) / L) / ((n / (LEAF[0] * LEAF[1])) * l.long * l.wide));
+  let ways = 0; for (let k = 0, was = bend(p.stem, 0); k < 24; k += 1) { const now = bend(p.stem, (k + 1) / 24); ways += Math.hypot(now[0] - was[0], now[1] - was[1]); was = now; }
+  const pack = (many * STEM) / (ways * (p.thick[0] + p.thick[1]) * 0.5);
+  return (out: Float32Array, q: number, i: number, m: number) => {
+    out[q + 2] = 1.05;
+    if (hash(i * 7 + 5) < STEM) {
+      const [x, y, dx, dy] = bend(p.stem, m), v = 2 * hash(i * 7) - 1, half = lerp(p.thick[0], p.thick[1], m) / 2;
+      out[q] = box.x + x - dy * v * half; out[q + 1] = box.y + y + dx * v * half; out[q + 3] = hash(i * 3 + 2) > fit / pack ? 0 : strong(pack, fit, 1.15 - 0.4 * v * v - 0.3 * v) * much(-1); return;
+    }
+    const k = Math.min(L - 1, Math.floor(m * L)), crowd = crowds[k], j = Math.min(n - 1, Math.floor(hash(i * 7 + 1) * n)), [x, y] = inLeaf(p.leaves[k], r[j * 2] + (hash(i * 3) - 0.5) / LEAF[0], r[j * 2 + 1] + (hash(i * 3 + 1) - 0.5) / (LEAF[1] / 2));
+    out[q] = box.x + x; out[q + 1] = box.y + y; out[q + 3] = hash(i * 3 + 2) > fit / crowd ? 0 : strong(crowd, fit, by[j]) * much(k);
+  };
+};
+/** Plants of the lights: the leaves from the first to the last in the order of the model's layers, and the stem. Of several plants each has as many lights as the others, from every layer. */
+const plants = (at: (w: number, h: number, wide: boolean) => Plant[], much?: (k: number) => number): Formation => (u, box) => {
+  const out = new Float32Array(u.n * 4), all = at(box.w, box.h, sideways(box.w, box.h)), many = u.extra.reduce((q, v) => q + 1 - v, 0) / all.length, put = all.map((p) => planted(p, many, box, much));
+  for (let i = 0; i < u.n; i += 1) { put[all.length > 1 ? Math.floor(hash(i * 11 + 3) * all.length) : 0](out, i * 4, i, mixed(u, i)); if (u.extra[i]) out[i * 4 + 3] = 0; }
+  return out;
+};
 const marks = (high: boolean): Formation => (u, box) => {
-  const out = new Float32Array(u.n * 4), wide = sideways(box.w, box.h), p = marksPlan(box.w, box.h, wide, high), rooms = [inside("lens", MARK, LENS, MARK, GLASS), inside("eye", MARK, (c) => EYE(c), MARK, CORD)], many = [0, 0], fit = room();
-  // The MLP neurons make the lens, those of attention the eye.
-  for (let i = 0; i < u.n; i += 1) many[Math.min(1, u.kind[i])] += 1;
+  const out = new Float32Array(u.n * 4), wide = sideways(box.w, box.h), p = marksPlan(box.w, box.h, wide, high), rooms = [inside("lens", MARK, LENS, MARK, GLASS), inside("eye", MARK, (c) => EYE(c), MARK, CORD)], many = [0, 0, 0], fit = room();
+  // The MLP neurons make the lens, the OV neurons the eye, and the K and Q neurons the seedling.
+  for (let i = 0; i < u.n; i += 1) many[u.kind[i]] += 1 - u.extra[i];
+  const grow = planted(markPlan(p[0]), many[2], box);
   for (let i = 0; i < u.n; i += 1) {
-    const q = i * 4, kind = Math.min(1, u.kind[i]), { at: r, by } = rooms[kind], at = p[kind], z = at.d / MARK, n = r.length / 2, j = 2 * Math.min(n - 1, Math.floor(mixed(u, i) * n)), crowd = many[kind] / (n * z * z);
+    const q = i * 4, kind = u.kind[i];
+    if (kind === 2) { grow(out, q, i, mixed(u, i)); if (u.extra[i]) out[q + 3] = 0; continue; }
+    const { at: r, by } = rooms[kind], at = p[kind + 1], z = at.d / MARK, n = r.length / 2, j = 2 * Math.min(n - 1, Math.floor(mixed(u, i) * n)), crowd = many[kind] / (n * z * z);
     out[q] = box.x + at.x + (r[j] + 0.5 + (hash(i * 3) - 0.5) * 1.8) * z; out[q + 1] = box.y + at.y + (r[j + 1] + 0.5 + (hash(i * 3 + 1) - 0.5) * 1.8) * z;
     out[q + 2] = 1.05; out[q + 3] = u.extra[i] || hash(i * 3 + 2) > fit / crowd ? 0 : strong(crowd, fit, by[j / 2]);
   }
@@ -294,6 +348,8 @@ const eye: Formation = (u, box) => {
   return out;
 };
 
+const sprout = plants((w, h, wide) => [seedPlan(w, h, wide)]), branch = plants((w, h, wide) => [branchPlan(w, h, wide)]);
+
 /** Our name, from the first layer on its left to the last on its right. */
 const name: Formation = (u, box) => {
   const out = new Float32Array(u.n * 4), p = namePlan(box.w, box.h, sideways(box.w, box.h)), w = Math.ceil(Math.max(...p.lines.map((l) => l.w)) + 0.06 * p.size), h = Math.ceil(p.h - (p.lines[0].y - p.size)), y0 = p.h - h;
@@ -328,6 +384,8 @@ export const formations: Record<string, Formation> = {
   sea: sea(false), "sea-high": sea(true), marks: marks(false), "marks-high": marks(true),
   kinds: kinds(), "kinds-0": kinds(0), "kinds-1": kinds(1), "kinds-2": kinds(2),
   river,
+  // Sprout: the seedling, the branch with its 16 leaves, the same with only the last leaf lit, close up on one block, and two seedlings.
+  sprout, branch, "branch-last": plants((w, h, wide) => [branchPlan(w, h, wide)], (k) => (k === 15 ? 1 : k < 0 ? 0.15 : 0.42)), block: plants((w, h, wide) => [blockPlan(w, h, wide, sizes(w, h).word)]), twins: plants((w, h, wide) => twinPlan(w, h, wide).plants),
   layers: model(), "layers-mid": model({ mid: true }), open: model({ open: true }), loose: model({ loose: true }),
   layer: (u, box) => {
     const out = near(15, [], () => [], 0)(u, box), p = layerPlan(box.w, box.h, sideways(box.w, box.h)), x0 = p.edge + p.gap, half = (p.out - x0) / 2, y = p.words[0].y + 3.5 * p.pitch;

@@ -11,5 +11,6 @@
   "feature": 1,
   "adaptive-representation": 2,
   "k-lens": 3,
-  "neuron": 1
+  "neuron": 1,
+  "sprout": 1
 }

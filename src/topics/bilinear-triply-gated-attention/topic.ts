@@ -29,6 +29,6 @@ export default {
     { title: "Neuron-Based Attention Might Just Work", href: "https://www.goodfire.com/research/neuron-based-attention-might-just-work", by: "Cammarata et al., Goodfire", year: 2026 },
     { title: "Gated Attention for Large Language Models", href: "https://arxiv.org/abs/2505.06708", by: "Qiu et al.", year: 2025 },
   ],
-  near: ["bilinear-gated-deltanet", "gated-attention", "k-and-q-neurons", "ov-neuron"],
+  near: ["bilinear-gated-deltanet", "sprout", "gated-attention", "k-and-q-neurons", "ov-neuron"],
   scene: () => import("./scene"),
 } satisfies Topic;

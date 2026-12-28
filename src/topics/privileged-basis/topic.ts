@@ -25,6 +25,6 @@ export default {
     { title: "Privileged Bases in the Transformer Residual Stream", href: "https://transformer-circuits.pub/2023/privileged-basis/index.html", by: "Elhage, Lasenby and Olah, Anthropic", year: 2023 },
     { title: "Neuron-Based Attention Might Just Work", href: "https://www.goodfire.com/research/neuron-based-attention-might-just-work", by: "Cammarata et al., Goodfire", year: 2026 },
   ],
-  near: ["gated-attention", "ov-neuron", "k-and-q-neurons", "neuron", "superposition"],
+  near: ["gated-attention", "ov-neuron", "k-and-q-neurons", "sprout", "neuron"],
   scene: () => import("./scene"),
 } satisfies Topic;

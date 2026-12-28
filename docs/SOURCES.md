@@ -7,6 +7,11 @@ are in `docs/data-raw/`. A topic copies what it needs into its own `data.json`, 
 neurons a layer, 248,320 tokens, 2.27 billion weights (its image encoder and draft head included). Layers 3, 7, 11, 15, 19 and 23 have gated attention (8 heads of 256 channels);
 the other 18 have Gated DeltaNet (16 heads of 128). That makes 147,456 MLP neurons, 49,152 OV neurons and 36,864 pairs of a K and a Q neuron: 233,472 lights.
 
+**Sprout 1.1** (`stdlogits/sprout-1.1`, MIT) has a page of its own: the bTGA/bGDN model with 903,163,408 weights, trained on 18.7 billion tokens. 16 layers
+of 6,656 MLP, 2,048 OV, 2,048 K and 2,048 Q neurons: 204,800. Layers 3, 7, 11 and 15 have bilinear triply gated attention (8 heads of 256), the other 12 bilinear
+Gated DeltaNet (16 heads of 128). Our own loader agrees with the published code to 0.000025 in every logit. It gives “night” 95.9% after the sentence below.
+The lights on its page are the same 233,472 as everywhere and stand for its layers from first to last.
+
 **The sentence** of most pages is “The owl sleeps by day and hunts at”, 8 tokens, and the next word is “night” (97.0%).
 
 | file | what it holds |
@@ -45,6 +50,8 @@ the other 18 have Gated DeltaNet (16 heads of 128). That makes 147,456 MLP neuro
 | `neurons/dallas.json` | the same sentence with Seattle and with Oakland, and which neurons change most |
 | `neurons/dirs.json` | OV neurons 549, 536 and 623 at “is” for 21 cities |
 | `adaptive/12.json`, `13.json` | the adaptive representation page: vectors for four cities at layer 20, one put in the place of another (`swap`), the six MLP neurons of each, four steps of training on one sentence (`train`), what the neurons write |
+| `sprout/selectivity.json` | how selective the units of Sprout 1.1 are, layer by layer: the median excess kurtosis of each kind of neuron and the same after a random rotation inside its head in the same 48 texts of 256 tokens for Sprout and for Qwen3.5-2B, and in 160 texts for Sprout, measured the same way as in the model's README. Median over the layers, Sprout and Qwen, first the memory layers, then the attention layers: MLP 88 and 26, 111 and 30; OV 31 and 20, 17 and 12; Q 3.8 and 1.3, 3.6 and 0.2; K 4.2 and 1.1, 3.9 and 0.1. In the six attention layers of Qwen, whose keys and queries have no gate, a channel is hardly more selective than a random mixture. This compares Sprout with one other model; it is not a survey |
+| `sprout/page.json` | the Sprout page. `neurons`: the four that can be picked, with their activation in our sentence and in how many of their 16 top texts (of 512,000 tokens of DCLM) the description holds. `reads`: the share of each word in what layers 8 to 11 read at “at”, mean over the heads (in the memory layers from the update rule written out). `mixes`: the router's shares in front of the attention of each layer at “at” (first the word, then the finished blocks, then the layer's own). `paired`: Sprout 1.0 trained with and without K and Q gates, from its README |
 | `greedy.json` | the sentence written on, always taking the best word: 14 steps, 6 best each |
 | `experts-by-word.json` | OLMoE-1B-7B (`allenai/OLMoE-1B-7B-0924`, 16 layers, 64 experts, 8 per word): for 5 texts `top` [layer][word][8 experts, share] and `next` |
 | `experts.json` | the same model over 833 words of six kinds (`experts-text.json`): [layer, expert, words it took, kind it takes most, share of that kind's words, highest share among the other kinds, its commonest words] |

@@ -17,7 +17,7 @@ const root = resolve(fileURLToPath(import.meta.url), "../../.."), out = resolve(
 /** Where a later step says more than the first. */
 const STEP = JSON.parse(await readFile(resolve(root, "scripts/site/steps.json"), "utf8"));
 /** These are drawn smaller: with less room they stand upright, and upright they leave half of the card empty. */
-const WIDE = new Set(["attention", "circuit", "lens"]);
+const WIDE = new Set(["attention", "circuit", "lens", "sprout", "open-source"]);
 const LOOK = `
   .bar, .plate-head, .plate-foot, .skip { display: none !important; }
   .plate { padding: 26px 30px !important; grid-template-rows: minmax(0, 1fr) !important; }

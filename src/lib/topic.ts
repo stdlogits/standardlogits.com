@@ -40,5 +40,5 @@ export const GROUPS: { id: Group; title: string; hub: string }[] = [
   { id: "lenses", title: "Lenses", hub: "lens" },
   { id: "mechanistic", title: "Other methods", hub: "mechanistic-interpretability" },
   { id: "safety", title: "Safety", hub: "interpretability-for-safety" },
-  { id: "tools", title: "Tools", hub: "open-source" },
+  { id: "tools", title: "Models and tools", hub: "open-source" },
 ];

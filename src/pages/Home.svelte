@@ -9,6 +9,7 @@
   import kinds from "./home/kinds";
   import { way as plan, wayPlan, type Room } from "./home/plan";
   import says from "./home/says";
+  import sprout from "./home/sprout";
   import one from "./home/one";
   import Shelf from "./home/Shelf.svelte";
   import { forty } from "./home/switch.svelte";
@@ -29,8 +30,8 @@
   // line goes down the page through the 24 layers, three of which are open; at the last the next word comes out. From there
   // the model's lights go on down: they gather into the kinds of neurons there are, and past one attention neuron at work into
   // what lies under what a model says,
-  // into our tools, and at the very end into our name. The page scrolls as any other, and its pictures lie on it.
-  const PARTS = ([["transformer", "begin"], ["neuron", "beside"], ["attention", "beside flip"], ["circuit", "beside last"], ["atomistic-interpretability", "kinds"], ["attention-neurons", "state"], ["interpretability-for-safety", "sea"], ["open-source", "marks"]] as const).map(([slug, how]) => ({ t: topic(slug)!, how }));
+  // into our own model, which grows leaf by leaf, into our tools, and at the very end into our name. The page scrolls as any other, and its pictures lie on it.
+  const PARTS = ([["transformer", "begin"], ["neuron", "beside"], ["attention", "beside flip"], ["circuit", "beside last"], ["atomistic-interpretability", "kinds"], ["attention-neurons", "state"], ["interpretability-for-safety", "sea"], ["sprout", "sprout"], ["open-source", "marks"]] as const).map(([slug, how]) => ({ t: topic(slug)!, how }));
   /** What stands under a name where the picture shows one case. */
   const SAYS: Record<string, string> = { "beside last": "The 40 neurons with the highest attribution to “night”.", state: "They move information between tokens. This one moves the state." };
   const ASKS = ["What is a neuron?", "How does attention work?", "What does Neuron Lens do?", "What do attention neurons do?", "What is gated attention?", "What is a steering vector?"];
@@ -48,13 +49,16 @@
     const all: Box = { x: 0, y: 0, w: innerWidth, h: H }, most = document.documentElement.scrollHeight - H - 2, way = { ...all, h: under(r[4]) };
     // The lights leave a picture once it is half gone, and are in the next one when that stands in the middle.
     const go = (from: number, i: number, to: number) => { const b = Math.min(to, t[i].y - 0.36 * H, most); return { from: Math.min(from, b - 0.3 * H), to: b }; };
+    // The seedling and the branch it grows into lie one under the other, so far apart that the plant stays where it is in the window while it grows and the page goes on.
+    const seed: Room = { ...r[7], h: r[7].h * 0.46 }, grown: Room = { ...r[7], y: r[7].y + r[7].h * 0.5, h: r[7].h * 0.5 };
     return {
-      boxes: [{ ...all, h: H }, way, r[4], r[5], r[6], r[7], end],
+      boxes: [{ ...all, h: H }, way, r[4], r[5], r[6], grown, r[8], end],
       texts: texts.filter(Boolean).flatMap((e) => [...e.children].map((c) => room(c as HTMLElement))),
       skies: [
         { id: "aurora", box: all, from: 0, to: 0 }, { id: "~down", box: { ...way, h: under(open[2]) }, from: Math.max(0.02 * H, centre(r[0]) - 1.1 * H), to: Math.max(0.5 * H, centre(r[0]) - 0.04 * H) },
         { id: "~kinds", box: r[4], ...go(under(open[2]) - 0.74 * H, 4, centre(r[4]) - 0.08 * H) }, { id: "~sea", box: r[6], ...go(under(r[5]) - 0.5 * H, 6, centre(r[6]) - 0.06 * H) },
-        { id: "~marks", box: r[7], ...go(under(r[6]) - 0.72 * H, 7, centre(r[7]) - 0.06 * H) }, { id: "~name", box: end, ...go(under(r[7]) - 0.66 * H, 8, 1e9) },
+        { id: "~sprout", box: seed, ...go(under(r[6]) - 0.72 * H, 7, centre(seed) - 0.1 * H) }, { id: "~branch", box: grown, from: centre(seed) + 0.04 * H, to: centre(grown) - 0.08 * H },
+        { id: "~marks", box: r[8], ...go(under(r[7]) - 0.72 * H, 8, centre(r[8]) - 0.06 * H) }, { id: "~name", box: end, ...go(under(r[8]) - 0.66 * H, 9, 1e9) },
       ],
     };
   }
@@ -91,7 +95,7 @@
     const look = { get live() { return looking(); }, draw: glasses } as Scene, none = { draw() {} } as Scene;
     // A topic whose card was pressed on the shelf closes into it again.
     const from = stage.slug, card = throughCard(from) ? closes(shelf, from, SHUTS * 1000) : null, it = card ? shelf!.querySelector<HTMLElement>(`[data-card="${from}"] .t`) : null;
-    void stage.home([look, run, kinds, one, says, tools, none], lay, card).then(() => { if (here) place(); });
+    void stage.home([look, run, kinds, one, says, sprout, tools, none], lay, card).then(() => { if (here) place(); });
     void tick().then(() => homeward((slug) => it ?? names[PARTS.findIndex((p) => p.t.slug === slug)]));
     if (entering()) arrive([...root!.querySelectorAll(":scope > .topics, .text, .hero")].filter(seen), { delay: card ? 180 : 110, ms: 420 });
     const turn = setInterval(() => { ask = (ask + 1) % ASKS.length; }, 4200);
@@ -176,6 +180,8 @@
   .kinds { padding-top: clamp(190px, 28vh, 300px); } .kinds .show { height: clamp(340px, 60vh, 640px); }
   .state .show { height: clamp(360px, 60vh, 620px); }
   .sea .show { height: clamp(380px, 58vh, 620px); }
+  /* Room for the seedling and, under it, for the branch. */
+  .sprout .show { height: clamp(760px, 124vh, 1320px); }
   .marks { padding-top: clamp(80px, 12vh, 130px); } .marks .show { height: clamp(330px, 54vh, 600px); }
   .text .try { margin-top: var(--s4); }
   .links { display: flex; gap: var(--s5); margin-top: var(--s2); }
@@ -203,10 +209,11 @@
     .beside .show { height: clamp(330px, 52vh, 620px); } .last .show { height: clamp(430px, 66vh, 760px); }
     /* The button stands under the answer it changes, left of the line that goes on from there (home/plan.ts). */
     .last { position: relative; } .last .try { position: absolute; z-index: 1; top: calc(100% + 24px); right: calc(50% - var(--read) * 4.1 + clamp(9px, 25vw - 71px, 26px)); margin: 0; }
-    .kinds, .state, .sea, .marks, .ours { row-gap: 28px; }
+    .kinds, .state, .sea, .sprout, .marks, .ours { row-gap: 28px; }
     .kinds .show { height: clamp(500px, 76vh, 940px); }
     .state .show { height: clamp(430px, 62vh, 720px); }
     .sea .show { height: clamp(400px, 60vh, 720px); } .marks .show { height: clamp(400px, 58vh, 700px); }
+    .sprout .show { height: clamp(820px, 128vh, 1400px); }
     .room { padding-bottom: calc((100vw - 2 * var(--gutter)) / 4.3 * 1.95 + 40px); }
   }
 
