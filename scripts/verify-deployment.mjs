@@ -113,8 +113,8 @@ async function checkPage(origin, rules, buildDir, path) {
   // Prerendered: the page is in the HTML, not only drawn by script.
   assert.match(html, /<h1[^>]*>/, `${path} has no prerendered title`);
   // The CSP allows no inline script, so anything the zone injects (Rocket Loader, email obfuscation) would be blocked.
-  // The JSON-LD is a data block, which never runs.
-  const inline = [...html.matchAll(/<script\b(?![^>]*\bsrc=)(?![^>]*\btype="application\/ld\+json")[^>]*>/gi)];
+  // The JSON-LD and the page's paragraphs (application/json) are data blocks, which never run.
+  const inline = [...html.matchAll(/<script\b(?![^>]*\bsrc=)(?![^>]*\btype="application\/(?:ld\+)?json")[^>]*>/gi)];
   assert.equal(inline.length, 0, `${path} has ${inline.length} inline script(s), which the CSP blocks`);
   const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
   assert.ok(ld, `${path} has no JSON-LD`);
