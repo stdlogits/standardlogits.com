@@ -1,0 +1,5 @@
+{
+  "about": "Qwen3.5-2B, layer 15, head 4 (counted from 0), at the last word of the sentence (docs/data-raw/owl.json, head15_4). The ten largest of the 256 numbers the head brings back, from the most positive to the most negative: channel, number, how far its gate is open. through: how much of all 256 gets through the gates, by size.",
+  "through": 0.336,
+  "lanes": [[97, 4.563, 0.167], [184, 3.928, 0.429], [80, 2.923, 0.494], [194, 2.304, 0.033], [231, 1.863, 0.831], [206, -2.144, 0.524], [41, -3.054, 0.355], [246, -3.239, 0.283], [92, -3.737, 0.131], [187, -4.427, 0.144]]
+}

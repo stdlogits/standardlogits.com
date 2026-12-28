@@ -1,0 +1,14 @@
+// Five neurons of Qwen3.5-2B as Neuron Lens has them (neuron-lens.com/qwen3.5-2b, read on 25 December 2026): pieces of the
+// texts they fire on, word for word, with the token they fire at in the middle; words they make likelier; and some of the
+// neurons that set them off and that they set off, by their labels.
+
+export interface Ref { name: string; id: string }
+export interface Unit { name: string; layer: number; index: number; texts: [before: string, at: string, after: string][]; words: string[]; from: Ref[]; to: Ref[] }
+export const UNITS: Unit[] = [
+  { name: "cats", layer: 3, index: 4809, texts: [["settle into peaceful pur", "ring", " again"], ["the needs of our f", "eline", " friends"], ["my male tab", "by", " cat"]], words: ["cat", "kitten", "feline"], from: [{ name: "dogs and puppies", id: "L2/n4396" }, { name: "tigers and lions", id: "L2/n2174" }, { name: "cute things", id: "L2/n5997" }], to: [{ name: "young animals", id: "L4/n4203" }, { name: "prey", id: "L6/n240" }, { name: "allergies", id: "L5/n5104" }] },
+  { name: "humor", layer: 8, index: 3268, texts: [["moments of tension, ", "humor", ", and emotional"], ["elements of ", "humor", ", drama"], ["elements of ", "humor", " and romance"]], words: ["funny", "jokes", "laughter"], from: [{ name: "laughter", id: "L4/n81" }, { name: "jokes", id: "L3/n957" }, { name: "kidding", id: "L5/n6099" }], to: [{ name: "funny moments", id: "L10/n5232" }, { name: "absurd things", id: "L10/n3641" }, { name: "playfulness", id: "L11/n3085" }] },
+  { name: "sunlight", layer: 13, index: 4499, texts: [["exposure to ", "sunlight", " may help"], ["due to ", "bright", " and spacious rooms"], ["production of vitamin ", "D", ", a hormone"]], words: ["sunlight", "light"], from: [{ name: "time outdoors", id: "L3/n1607" }, { name: "daylight", id: "L5/n397" }, { name: "brightness", id: "L8/n715" }], to: [{ name: "vitamins", id: "L16/n2738" }, { name: "length of day", id: "L16/n2062" }, { name: "green spaces", id: "L14/n1246" }] },
+  { name: "night", layer: 18, index: 5425, texts: [["at daytime and they hunt ", "at", " night"], ["It mostly comes out ", "at", " night to hunt"], ["keeping customers up ", "at", " night"]], words: ["night", "runtime"], from: [{ name: "“at” after a verb", id: "L14/n611" }, { name: "“at times”", id: "L16/n3140" }], to: [{ name: "“at night”", id: "L23/n2586" }, { name: "nighttime", id: "L21/n2337" }, { name: "“at runtime”", id: "L21/n2263" }] },
+  { name: "dance", layer: 21, index: 2454, texts: [["techniques, such as ballet ", "and", " contemporary"], ["hip hop and from contemporary ", "to", " latin"], ["turns, leaps", ",", " kicks and jumps"]], words: ["dance", "dancers"], from: [{ name: "the stage", id: "L18/n669" }, { name: "tricks and feats", id: "L17/n3761" }, { name: "rehearsals", id: "L20/n1664" }], to: [{ name: "styles of dance and music", id: "L22/n5928" }] },
+];
+export const pageOf = (id: string) => `https://neuron-lens.com/qwen3.5-2b/${id}`;

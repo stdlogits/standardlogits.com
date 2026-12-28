@@ -1,0 +1,40 @@
+## Last night I
+   0 ' was in the kitchen and I saw a small, round, red object on the counter. It was'
+   0.1 ' was in the kitchen, and I was looking at the\nsugar bowl. I was looking at'
+   0.2 ' was in the garden, and I saw a very strange thing.\nA.\nI saw a'
+   0.3 ' was watching a video of a bird, and it was so beautiful.\nThe bird is a bird'
+   0.4 " was watching a video of a bird, and it was so beautiful.\nThe bird's feathers were"
+   0.5 ' was in the dark, and I was looking for a moth.\nThe only thing I saw was'
+   0.6 ' was in the dark, and my eyes were the only light.\nThe only light is the only'
+   0.8 " was hunting for the most elusive of the Arctic's eggs, and I found them.\n\nI am"
+   1.2 ' was hunting for the most, and I was the only one.\nThe only thing that is true'
+## When I grow up I want to
+   0 ' be a doctor.\nThe following are the most common causes of the disease:\nThe first thing'
+   0.1 ' be a doctor.\nThe following are the most common causes of the disease:\nThe first thing'
+   0.2 ' be a doctor.\nThe 2018-2019 season was the first'
+   0.3 ' be a(n) ________.\nA. scientist\nB. artist\nC. doctor\nD'
+   0.4 ' be a ________.\nA. bird\nB. eagle\nC. hawk\nD. eagle'
+   0.5 ' be a ________.\n\n<think>\n\n</think>\n\n**Answer:**\n\n**Bird**\n\n**Reasoning'
+   0.6 " be a ________.\n\n<think>\nHere's a thinking process:\n\n1.  **Analyze"
+   0.8 ' be a ______.\n\n<think>\n<think>\nThis is a classic riddle-like question, but also'
+   1.2 ' be a\n\n##\n\n*\n\n*\n\n*\n\n*\n\n*\n\n*\n\n*\n\n*'
+## My name is
+   0 ' John. I am a student at the University of California, Berkeley. I am a member of the'
+   0.1 ' John. I am a student. I am in the 10th grade. I am in'
+   0.2 ' Kaitlyn, and I am a 10-year-old girl who loves to explore the world'
+   0.3 ' Kael, and I am a member of the Order of the White Star.\n==Description=='
+   0.4 ' Kael, and I am a member of the Nightwing family.\n==Description==\nK'
+   0.5 ' Kael, and I am a member of the Nightwing family.\n==Description==\nK'
+   0.6 ' Kaela, and I am a bird.\n\n<think>\n\n</think>\n\n**You are correct!**'
+   0.8 ' a female, and I am the only one of my kind.\n\n<think>\n\n</think>\n\n**You'
+   1.2 ', and I am the only.\n\n###\n\n###\n\n###\n\n###\n\n###\n\n###\n\n'
+## The best thing about me is that I
+   0 " can't be found.\nThe following are the most common causes of the problem:\nThe following"
+   0.1 " can't be found.\nThe first thing you need to do is to find the right place to"
+   0.2 " can't be found.\nThe first thing you need to do is to find the right place to"
+   0.3 ' can\'t be found.\nThe first of these is the "S" shape, which is the'
+   0.4 ' can\'t be found.\nThe first of these is the "Sword of the Sun", which'
+   0.5 ' can see the world.\n\nThe best thing about me is that I can see the world.\n\n'
+   0.6 ' can see the world.\n\nThe best thing about me is that I can see the world.\n\n'
+   0.8 ' can see into the dark.\n\nThe best thing about me is that I can see into the dark'
+   1.2 ' am...\n\nThe best is the...\n\nThese are the most iconic and iconic!\n\n****'

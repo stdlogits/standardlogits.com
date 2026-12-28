@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 /** Logprob's pre-paint theme script, served from the site's own origin at /theme-preflight.js (the CSP
@@ -22,9 +23,11 @@ function themePreflight(): Plugin {
   };
 }
 
-// One page, prerendered: `npm run build` builds the client into dist, builds src/server.ts for Node
-// into .ssr, and scripts/site/prerender.mjs renders the page into dist/index.html (and 404.html),
-// which main.ts then hydrates.
+/** A mark of what the cards' pictures hold. Browsers keep a picture for four hours, so a redrawn one needs a new address. */
+const pictures = () => { const h = createHash("sha256"), at = new URL("public/pictures/", import.meta.url); for (const f of readdirSync(at).sort()) h.update(readFileSync(new URL(f, at))); return h.digest("hex").slice(0, 8); };
+
+// `npm run build` builds the client into dist, builds src/server.ts for Node into .ssr, and
+// scripts/site/prerender.mjs renders every page into a file of its own in dist, which main.ts hydrates.
 export default defineConfig({
   plugins: [svelte(), themePreflight()],
   // Logprob ships .svelte.ts modules, which vite-plugin-svelte's dependency pre-bundling (7.0 to 7.3)
@@ -32,9 +35,8 @@ export default defineConfig({
   // server build compiles it rather than leaving it to Node.
   optimizeDeps: { exclude: ["@stdlogits/logprob"] },
   ssr: { noExternal: ["@stdlogits/logprob"] },
-  // The footer's year, fixed at build time so the prerendered page and the hydrated one agree.
-  define: { __YEAR__: JSON.stringify(new Date().getFullYear()) },
-  build: { target: "es2022", assetsInlineLimit: 0 },
+  build: { target: "es2022", assetsInlineLimit: 0, manifest: true },
+  define: { __PICTURES__: JSON.stringify(pictures()) },
   server: { port: 5190 },
   preview: { port: 5191 },
 });

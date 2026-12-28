@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "standardlogits.com: Standard Logits, who we are and what we make.",
+  "description": "standardlogits.com: a visual guide to interpretability, by Standard Logits.",
   "engines": {
     "node": ">=24"
   },
@@ -12,7 +12,9 @@
     "build": "vite build && vite build --ssr src/server.ts --outDir .ssr && node scripts/site/prerender.mjs",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "images": "node scripts/site/render.mjs",
+    "cards": "node scripts/site/cards.mjs",
+    "icons": "node scripts/site/icons.mjs",
+    "pictures": "node scripts/site/pictures.mjs",
     "verify:deployment": "node scripts/verify-deployment.mjs",
     "deploy": "bash scripts/deploy.sh",
     "deploy:mail": "bash scripts/deploy-mail.sh"

@@ -1,0 +1,101 @@
+[
+ {
+  "begin": "On my day off I like to",
+  "replies": [
+   [
+    0,
+    "go to the park. I like to play with my dog"
+   ],
+   [
+    0.15,
+    "go to the park"
+   ],
+   [
+    0.3,
+    "explore the world of the night sky"
+   ],
+   [
+    0.45,
+    "explore the world. I am a nocturnal creature"
+   ],
+   [
+    0.6,
+    "hunt for the best berries"
+   ],
+   [
+    0.8,
+    "hunt for the most elusive of the world's most elusive"
+   ],
+   [
+    1.3,
+    "hunt for the most. ### ### ### ### ###"
+   ]
+  ]
+ },
+ {
+  "begin": "Last night I",
+  "replies": [
+   [
+    0,
+    "was in the kitchen and I saw a small, round, red object on the counter"
+   ],
+   [
+    0.2,
+    "was in the garden, and I saw a very strange thing"
+   ],
+   [
+    0.3,
+    "was watching a video of a bird, and it was so beautiful"
+   ],
+   [
+    0.5,
+    "was in the dark, and I was looking for a moth"
+   ],
+   [
+    0.6,
+    "was in the dark, and my eyes were the only light"
+   ],
+   [
+    0.8,
+    "was hunting for the most elusive of the Arctic's eggs, and I found them"
+   ],
+   [
+    1.2,
+    "was hunting for the most, and I was the only one"
+   ]
+  ]
+ },
+ {
+  "begin": "My name is",
+  "replies": [
+   [
+    0,
+    "John. I am a student at the University of California, Berkeley"
+   ],
+   [
+    0.2,
+    "Kaitlyn, and I am a 10-year-old girl who loves to explore the world"
+   ],
+   [
+    0.3,
+    "Kael, and I am a member of the Order of the White Star"
+   ],
+   [
+    0.5,
+    "Kael, and I am a member of the Nightwing family"
+   ],
+   [
+    0.6,
+    "Kaela, and I am a bird"
+   ],
+   [
+    0.8,
+    "a female, and I am the only one of my kind"
+   ],
+   [
+    1.2,
+    ", and I am the only. ### ### ### ### ###"
+   ]
+  ]
+ }
+]

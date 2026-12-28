@@ -1,0 +1,1 @@
+{"model":"Qwen3.5-2B","layer":18,"steps":981,"three":["William","Shakespeare’s","play"],"two":["William","Shakespeare’s play"],"p":[60,27,25,94,10],"own":{"nextBefore":70.7,"next":84.2,"afterBefore":19.7,"after":50.0},"paper":{"trained":48.4,"fixed":20.8,"pairs":20.1}}

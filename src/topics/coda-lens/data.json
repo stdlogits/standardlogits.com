@@ -1,0 +1,1 @@
+{"model":"Inkling 2 Mini","layers":24,"blocks":[6,12,6],"loops":3,"found":{"after":"layer 18, loop 1","coda":99,"tuned":90,"logit":66},"ends":{"coda":[99,99,100],"logit":[66,71,76]}}

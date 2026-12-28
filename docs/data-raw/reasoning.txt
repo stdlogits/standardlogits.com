@@ -1,0 +1,18 @@
+Here's my thought process for solving this word problem:
+
+1.  **Analyze the Request:**
+    *   **Initial State:** An owl catches 5 mice each night.
+    *   **Action:** It eats 2 of them.
+    *   **Duration:** 3 nights.
+    *   **Question:** How many mice does it have *after* 3 nights?
+
+2.  **Break Down the Events:**
+    *   *Night 1:*
+        *   Catches: 5
+        *   Eats: 2
+        *   Remaining: $5 - 2 = 3$
+    *   *Night 2:*
+        *   Catches: 5
+        *   Eats: 2
+        *   Remaining: $3 + 5 - 2 = 6$ (Wait, let's re-evaluate the phrasing "How many mice does it have").
+        *   *Interpretation A:* Does "have" mean "currently possess" or "currently possess after eating"? Usually, in these types

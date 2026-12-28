@@ -1,0 +1,209 @@
+/* What the whole site shares, on top of Logprob. */
+
+/* Known as lengths, so that a script reads them in px. */
+@property --read { syntax: "<length>"; inherits: true; initial-value: 24px; }
+@property --label { syntax: "<length>"; inherits: true; initial-value: 17px; }
+
+:root {
+  /* A picture on a big screen may be big. */
+  --page: clamp(1280px, 84vw, 1720px);
+  /* How high the bar at the top is, and what is pressed to go on. */
+  --bar: 76px;
+  --press: 54px;
+  --key: 44px;
+  /* A page has three sizes: its name, the one line that is said about it, and what a part or a button is called. They grow
+     with the window as the picture does, and a picture uses the same (sizes in engine/maths.ts reads them here). */
+  --name: 600 clamp(38px, min(4.7vw, 7.7vh), 84px)/1.08 var(--display);
+  --read: clamp(20px, min(2vw, 3.2vh), 33px);
+  --label: clamp(16px, min(1.28vw, 2.05vh), 21px);
+  --lead: 500 var(--read)/1.36 var(--text);
+  --says: 500 var(--read)/1.36 var(--text);
+  /* Logprob's own pieces are set in the same sizes here. */
+  --type-control: 500 var(--label)/1.4 var(--text);
+  --type-label: 600 var(--label)/1.35 var(--text);
+  --type-body: 400 var(--label)/1.45 var(--text);
+  --type-small: 400 var(--label)/1.45 var(--text);
+  --type-meta: 500 var(--label)/1.4 var(--text);
+  /* What comes up over a picture is a sheet of paper with a soft edge, as the bar at the foot is. At a phone's lower edge the shadow has to end before the screen does. */
+  --frost: color-mix(in srgb, var(--raised) 93%, transparent);
+  --lift: 0 1px 5px rgb(14 17 23 / 0.07), var(--float);
+  --lift-low: 0 1px 8px rgb(14 17 23 / 0.1);
+  /* Chinese verse, on Daughter's page. */
+  --song: "Daughter Song", "Songti TC", "Noto Serif TC", serif;
+}
+@font-face {
+  font-family: "Daughter Song"; font-weight: 400 900; font-display: swap;
+  src: local("STSongti-TC-Regular"), local("NotoSerifCJKtc-Regular"), local("NotoSerifTC-Regular"), local("SourceHanSerifTC-Regular"), url("./assets/song.woff2") format("woff2");
+  unicode-range: U+3001-303F, U+3400-9FFF, U+FF01-FFE6;
+}
+/* The colors are Logprob's, as on Neuron Lens and Drowse: paper, cool grays, ink, and the one accent from violet to teal (the
+   pictures have the same ones, engine/colour.ts). --night is what the page itself does: its buttons, its sliders, what is
+   chosen; it is the ink. --pane is the flat gray that what can be pressed stands on, clear enough for the sky to show in it.
+   --live is for links, and nothing else. */
+:root {
+  --night: var(--ink); --air: var(--tint); --pane: rgb(70 79 97 / 0.08); --pane-2: rgb(70 79 97 / 0.14); --live: var(--tint);
+  --raised: var(--paper); --sheet: color-mix(in srgb, var(--raised) 88%, transparent);
+  --tile: rgb(70 79 97 / 0.055); --tile-up: rgb(70 79 97 / 0.1); --rest-on: 0 1px 5px rgb(14 17 23 / 0.08), 0 14px 36px -10px rgb(14 17 23 / 0.18);
+  --rest-up: 0 1px 6px rgb(14 17 23 / 0.12), 0 20px 48px -12px rgb(14 17 23 / 0.28);
+}
+:root[data-theme="dark"] {
+  --night: var(--ink); --air: var(--tint); --pane: rgb(174 182 198 / 0.12); --pane-2: rgb(174 182 198 / 0.2); --live: var(--tint);
+  --raised: #1a1e28; --rest-on: 0 16px 40px -12px rgb(0 0 0 / 0.55); --tile: rgb(174 182 198 / 0.075); --tile-up: rgb(174 182 198 / 0.13); --rest-up: 0 22px 52px -12px rgb(0 0 0 / 0.65);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --night: var(--ink); --air: var(--tint); --pane: rgb(174 182 198 / 0.12); --pane-2: rgb(174 182 198 / 0.2); --live: var(--tint);
+    --raised: #1a1e28; --rest-on: 0 16px 40px -12px rgb(0 0 0 / 0.55); --tile: rgb(174 182 198 / 0.075); --tile-up: rgb(174 182 198 / 0.13); --rest-up: 0 22px 52px -12px rgb(0 0 0 / 0.65);
+  }
+}
+
+/* Logprob's tip is a sheet like the card of a part, so that it stands out in the dark too. */
+.tip { background: var(--frost); box-shadow: var(--lift); }
+@media (hover: none) { .tip { display: none; } } /* a tap would show the button's name for a moment, over the page that goes */
+/* Over a button on the bar it keeps its distance from the bar, not from the button. */
+:root:has(.dock :is(:hover, :focus-visible)[data-tip]) .tip { margin-top: -8px; }
+
+/* A link: the page's colour, on a fine line of it. */
+.link { padding: 0; border: 0; background: none; color: var(--live); font: var(--type-control); text-decoration: underline 1.5px color-mix(in srgb, var(--live) 38%, transparent); text-underline-offset: 0.32em; cursor: pointer; transition: text-decoration-color var(--fast) var(--ease); }
+.link:active { opacity: 0.6; }
+@media (hover: hover) { .link:hover { text-decoration-color: var(--live); } }
+
+/* Every button is this one. It stands on a flat gray; the one that leads on (.main) is ink. It is
+   as high as --key, and the way on under a picture (.tall) as --press. A round one (.round) holds only an icon. */
+.btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: var(--key); padding: 0 20px; border: 0; border-radius: calc(var(--key) / 2); background: var(--pane); color: var(--ink); font: var(--type-control); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), opacity var(--fast) var(--ease), scale var(--fast) var(--ease); }
+.btn.tall { height: var(--press); padding: 0 24px; border-radius: calc(var(--press) / 2); }
+.btn.main { background: var(--night); color: var(--paper); font-weight: 600; }
+.btn.round { width: var(--key); padding: 0; }
+.btn > svg { flex: none; }
+.btn > svg:last-child:not(:only-child) { margin-right: -5px; }
+.btn > svg:first-child:not(:only-child) { margin-left: -3px; }
+.btn:active { scale: 0.97; }
+.btn:disabled { opacity: 0.35; cursor: default; }
+@media (hover: hover) { .btn:not(:disabled):hover { background: var(--pane-2); } .btn.main:not(:disabled):hover { background: color-mix(in srgb, var(--night) 84%, var(--paper)); } }
+/* A small icon has as strong a line as the words beside it, a large one is no heavier. */
+svg[viewBox="0 0 24 24"]:is([width="14"], [width="16"]) { stroke-width: 2.4; }
+svg[viewBox="0 0 24 24"][width="20"] { stroke-width: 2.1; }
+svg[viewBox="0 0 24 24"][width="24"] { stroke-width: 1.9; }
+
+/* What is written in: a soft sheet that lies on the lights, told apart by its fill and its shadow and never by a line. The
+   frost lies on a layer of its own, because a filter on a field itself misplaces an iPhone's caret. */
+.glass { position: relative; isolation: isolate; background: none; }
+.glass::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--sheet); box-shadow: var(--rest-on); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); transition: box-shadow 260ms var(--ease), background-color 260ms var(--ease); }
+.glass:focus-within::before { box-shadow: var(--rest-up); }
+@media (hover: hover) { button.glass:hover::before { box-shadow: var(--rest-up); } }
+/* Where the stage draws, it draws this too, and the sky is mirrored in it (engine/pane.ts). */
+:root[data-glass] .glass::before { content: none; }
+
+/* A page that was left, while it fades (lib/melt.ts), and the photograph of the card that opens. */
+.going { position: fixed; inset: 0; z-index: 3; overflow: clip; }
+.going, .going * { pointer-events: none !important; animation: none !important; transition: none !important; }
+.flying { position: fixed; z-index: 3; overflow: hidden; background: var(--tile); pointer-events: none; will-change: transform, opacity; }
+.flying img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* What comes up as the page is scrolled to it, and goes down again on the way back: it goes by the scroll itself, so it never comes all at once. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) { .rises { animation: rises linear both; animation-timeline: view(block); animation-range: entry 0% cover 30%; } }
+}
+@keyframes rises { from { opacity: 0; translate: 0 44px; } 60% { opacity: 0.86; } to { opacity: 1; translate: 0 0; } }
+
+/* The stage under every page, its words, and the parts of it that can be pressed. */
+/* On the home page all three lie on the page (.lies, Stage.ride): the browser moves a page before a script knows of it, and what
+   stood still meanwhile would jump about. The words and the parts have their places on the page; the canvas is put where the window
+   is before each frame. What they lie in ends where the page does. */
+.ride { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
+.ride.sky { top: calc(-1 * var(--above)); }
+.ride.said { z-index: 1; } .ride.pressed { z-index: 3; }
+/* It reaches further than the window, up and down: when a page is thrown, the browser shows what is there before the next frame is
+   drawn. (The same 1.5 and 0.22 stand in engine/sky.ts, OVER and ABOVE.) */
+:root { --above: 22vh; --above: 22lvh; }
+.stage { position: fixed; left: 0; top: calc(-1 * var(--above)); width: 100%; height: 150vh; height: 150lvh; pointer-events: none; }
+.stage.lies { position: absolute; top: 0; }
+.words, .pads { position: fixed; inset: 0; pointer-events: none; }
+.words.lies, .pads.lies { position: absolute; }
+.words.lies .w { will-change: auto; } /* there they stand still, and are painted with the page */
+.words { overflow: hidden; }
+.w { position: absolute; left: 0; top: 0; line-height: 1.2; white-space: pre; user-select: none; -webkit-user-select: none; font-family: var(--text); font-variant-numeric: tabular-nums; will-change: transform; }
+/* What a keyboard comes to is never under the bar. (Not a padding of the page: the bar's own buttons would then move it.) */
+:where(h2 a), .pad { scroll-margin-top: calc(var(--bar) + 24px); }
+.pad { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: transparent; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: manipulation; }
+:focus-visible { outline-color: var(--night); }
+/* What has no corners of its own gets a soft ring. */
+:where(:is(a, button, input):focus-visible) { border-radius: 8px; }
+.pad:focus-visible { outline: 2px solid var(--night); outline-offset: 3px; }
+
+html { scrollbar-gutter: auto; -webkit-tap-highlight-color: transparent; }
+body { position: relative; overflow-x: clip; }
+
+/* A name over busy ground: the lines and lights under it fade out around it. No box is seen. */
+.w.on-glass { --haze: color-mix(in srgb, var(--paper) 86%, transparent); padding: 0.2em 0.4em 0.24em; border-radius: 0.8em; background: var(--haze); box-shadow: 0 0 0.4em 0.2em var(--haze); }
+/* A part of the picture that opens a page has an arrow after its name. */
+.w.opens::after { content: ""; display: inline-block; width: 0.62em; height: 0.62em; margin-left: 0.28em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 2.5 5.5 5.5-5.5 5.5'/%3E%3C/svg%3E") center / contain no-repeat; opacity: 0.7; }
+
+/* One plate for every picture: its name and a line about it above, the picture, and what to do below. The home page's
+   pictures stand on it as the topics' own pages do, so going from one to the other moves nothing. */
+.plate { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); width: 100%; max-width: calc(var(--page) + 2 * var(--gutter)); height: 100%; margin: 0 auto; padding: 0 max(var(--gutter), env(safe-area-inset-right, 0px)) calc(var(--s5) + env(safe-area-inset-bottom, 0px)) max(var(--gutter), env(safe-area-inset-left, 0px)); }
+.plate-title { justify-self: start; margin-left: -0.045em; font: var(--name); letter-spacing: -0.034em; transform-origin: 0 0; white-space: nowrap; }
+.plate-says { color: var(--ink2); font: var(--lead); letter-spacing: -0.012em; text-wrap: pretty; }
+.plate-room { grid-row: 2; min-height: 0; margin-block: clamp(14px, 3.4vh, 44px) clamp(14px, 2.8vh, 36px); }
+.lost { display: grid; place-items: center; height: 100%; max-width: 24em; margin-inline: auto; color: var(--ink2); font: 500 var(--read)/1.4 var(--text); text-align: center; text-wrap: balance; }
+.plate-foot { grid-row: 3; min-height: var(--press); }
+/* A tablet held upright: the page is narrow and high, so its words may be larger than the width alone would give. */
+@media (min-width: 721px) and (max-aspect-ratio: 1/1) {
+  :root { --name: 600 clamp(48px, 7vw, 80px)/1.08 var(--display); --read: clamp(22px, 2.9vw, 31px); --label: clamp(17px, 2.1vw, 21px); --press: 58px; }
+  .plate-title { font-size: min(7vw, 80px, (100vw - 2 * var(--gutter) - 130px) / var(--one, 8)); }
+}
+@media (max-width: 720px) {
+  :root { --name: 600 clamp(32px, min(10.4vw, 6vh), 44px)/1.1 var(--display); --read: 19px; --label: 16px; --press: 48px; }
+  /* A name is set as large as one line takes; a very long one stands on two. (--em is how wide it is, src/lib/widths.ts; beside it is the button with the page's links.) */
+  .plate-title { font-size: min(10.4vw, 44px, (100vw - 2 * var(--gutter) - 92px) / var(--em, 4)); }
+  .plate-title.two { width: max-content; max-width: calc(100vw - 2 * var(--gutter) - 90px); font-size: min(9.2vw, 37px, (100vw - 2 * var(--gutter) - 92px) / var(--em, 7)); line-height: 1.06; white-space: normal; text-wrap: balance; }
+  .plate { padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
+  .plate-room { margin-block: var(--s4); }
+}
+@media (max-width: 720px) and (max-height: 620px) { :root { --read: 18px; --label: 15px; --key: 40px; } .plate-title { font-size: min(9vw, 34px, (100vw - 2 * var(--gutter) - 92px) / var(--em, 4)); line-height: 1.16; } .plate-title.two { font-size: min(7.6vw, 30px, (100vw - 2 * var(--gutter) - 92px) / var(--em, 7)); } .plate { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } .plate-room { margin-block: 10px 12px; } }
+@media (max-width: 340px) { :root { --read: 17px; --label: 15px; --key: 40px; } }
+@media (max-height: 480px) and (min-width: 481px) { :root { --name: 600 21px/28px var(--display); --read: 17px; --label: 16px; --press: 44px; --key: 40px; } .plate { padding-bottom: 12px; } .plate-room { margin-block: 8px; } }
+
+@media (max-width: 720px) { :root { --bar: 60px; } }
+@media (max-width: 720px) and (max-height: 620px), (max-height: 480px) and (min-width: 481px) { :root { --bar: 52px; } }
+@media (max-height: 480px) and (min-width: 481px) { :root { --bar: 58px; } }
+/* On a phone on its side the name stands in the bar behind the site's own, the line about it under it, and the picture has the
+   height. (--n is how many letters the line has: a long one is set a little smaller where the bar is short.) */
+@media (max-height: 480px) and (min-width: 481px) {
+  .plate .plate-head.plate-head { position: absolute; z-index: 5; top: 0; left: max(var(--gutter), env(safe-area-inset-left, 0px)); right: calc(max(var(--gutter), env(safe-area-inset-right, 0px)) + 128px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: var(--bar); padding-left: calc(156px + var(--before, 0px)); transition: padding-left 460ms cubic-bezier(0.2, 0, 0, 1); }
+  .site.backs { --before: calc(var(--key) + 12px); }
+  .plate .plate-title.plate-title { max-width: none; font: var(--name); }
+  .plate .plate-head .plate-links { display: none; }
+  .plate .plate-head .plate-says { font-size: clamp(12.5px, calc((100vw - 2 * var(--gutter) - 2 * env(safe-area-inset-left, 0px) - 284px - var(--before, 0px) - var(--more, 0px)) / (var(--n, 40) * 0.5)), 15px); line-height: 19px; white-space: nowrap; }
+  .plate-after::before { content: ""; position: absolute; left: calc(133px + var(--before, 0px)); top: calc(50% - 6.5px); width: 13px; height: 13px; background: var(--ink3); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 2.5 5.5 5.5-5.5 5.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+}
+
+/* On the smallest of them the line about it has two lines, under a smaller name. */
+@media (max-height: 480px) and (min-width: 481px) and (max-width: 740px) {
+  .plate .plate-title.plate-title { font: 600 17px/20px var(--display); white-space: nowrap; }
+  .plate .plate-head .plate-says { font-size: 12.5px; line-height: 15px; white-space: normal; text-wrap: balance; }
+}
+
+/* Where the bar is wide enough, the button with the page's links stands in it too, before the search. */
+@media (max-height: 480px) and (min-width: 780px) {
+  .plate .plate-head.plate-head { --more: 90px; padding-right: var(--more); }
+  .plate .plate-head .plate-links { position: absolute; right: 0; top: calc((var(--bar) - var(--key)) / 2); display: flex; margin: 0; }
+}
+
+/* On a phone a part's card takes the place of what stands at the foot. */
+.plate-foot { transition: opacity 200ms var(--ease), visibility 0s; }
+:root[data-told] .plate-foot { opacity: 0; visibility: hidden; transition: opacity 120ms var(--ease), visibility 0s linear 120ms; }
+
+/* Another theme comes down over the page like the light of the aurora: from the top, with a soft edge. */
+:root[data-vt="theme"]::view-transition-old(root) { animation: none; opacity: 1; mix-blend-mode: normal; }
+:root[data-vt="theme"]::view-transition-new(root) { mix-blend-mode: normal; opacity: 1; mask: linear-gradient(#000 43%, transparent 57%) 0 0 / 100% 300% no-repeat; animation: down 760ms cubic-bezier(0.45, 0, 0.25, 1) both; }
+@keyframes down { from { mask-position: 0 100%; } to { mask-position: 0 0; } }
+
+/* While the search is open the page's words are away; the sky stays. */
+.site, .words, .pads { transition: opacity 360ms var(--ease) 90ms; }
+:root[data-search] :is(.site, .words, .pads) { opacity: 0; transition-duration: 200ms; transition-delay: 0s; }
+:root[data-search="found"] .words { opacity: 1; transition-duration: 360ms; }
+/* Out of it: the name that was picked is the page's title already, and the rest comes up around it. */
+:root[data-from="search"] .site { transition: none; }
+:root[data-from="search"] :is(.bar, .plate-links, .plate-foot, .slim) { animation: come 380ms var(--ease) both; }
+@keyframes come { from { opacity: 0; } }

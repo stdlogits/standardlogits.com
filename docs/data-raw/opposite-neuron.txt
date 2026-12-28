@@ -1,0 +1,37 @@
+base                               p(night) 0.970  night-day +8.41 night-dawn +6.64 | L15a1230:-1.12 L18m5425:+12.75 L18m5635:+2.31 L19m4857:+13.62 L23m2586:-8.23 L21m2337:+4.43 | ' night' 0.97, '\n' 0.00, ' the' 0.00
+ov1230 off                         p(night) 0.967  night-day +8.65 night-dawn +6.42 | L15a1230:-0.00 L18m5425:+12.62 L18m5635:+2.36 L19m4857:+13.71 L23m2586:-7.96 L21m2337:+4.44 | ' night' 0.97, ' the' 0.00, ' dusk' 0.00
+ov1230 x3                          p(night) 0.973  night-day +7.99 night-dawn +6.96 | L15a1230:-3.37 L18m5425:+12.55 L18m5635:+2.09 L19m4857:+12.71 L23m2586:-8.41 L21m2337:+4.33 | ' night' 0.97, '\n' 0.00, ' ______' 0.00
+ov1230 flipped                     p(night) 0.961  night-day +8.90 night-dawn +6.16 | L15a1230:+1.12 L18m5425:+12.28 L18m5635:+2.33 L19m4857:+13.50 L23m2586:-7.54 L21m2337:+4.39 | ' night' 0.96, ' the' 0.00, ' dusk' 0.00
+L15 head 4 off                     p(night) 0.893  night-day +7.15 night-dawn +4.68 | L15a1230:-0.00 L18m5425:+11.22 L18m5635:+1.19 L19m4857:+11.54 L23m2586:-5.91 L21m2337:+3.41 | ' night' 0.89, ' dusk' 0.01, ' ______' 0.01
+L15 head 0 off                     p(night) 0.971  night-day +8.55 night-dawn +6.58 | L15a1230:-1.12 L18m5425:+12.66 L18m5635:+2.75 L19m4857:+14.51 L23m2586:-7.92 L21m2337:+4.21 | ' night' 0.97, '\n' 0.00, ' dusk' 0.00
+L15 head 7 off                     p(night) 0.959  night-day +8.33 night-dawn +6.56 | L15a1230:-1.12 L18m5425:+13.33 L18m5635:+2.33 L19m4857:+13.50 L23m2586:-7.89 L21m2337:+4.79 | ' night' 0.96, '\n' 0.00, ' ______' 0.00
+L15 all off                        p(night) 0.835  night-day +6.05 night-dawn +4.71 | L15a1230:-0.00 L18m5425:+12.82 L18m5635:+1.40 L19m4857:+12.99 L23m2586:-5.87 L21m2337:+3.58 | ' night' 0.83, ' ______' 0.02, '\n' 0.02
+L11 head 5 off                     p(night) 0.966  night-day +8.32 night-dawn +6.20 | L15a1230:-1.08 L18m5425:+13.22 L18m5635:+2.13 L19m4857:+14.22 L23m2586:-8.23 L21m2337:+4.04 | ' night' 0.97, ' dusk' 0.00, '\n' 0.00
+n5425+n5635 off                    p(night) 0.908  night-day +7.32 night-dawn +4.45 | L15a1230:-1.12 L18m5425:+0.00 L18m5635:+0.00 L19m4857:+6.25 L23m2586:-4.88 L21m2337:+1.45 | ' night' 0.91, ' the' 0.02, ' dawn' 0.01
+L18 mlp off                        p(night) 0.701  night-day +6.60 night-dawn +4.13 | L15a1230:-1.12 L18m5425:+0.00 L18m5635:+0.00 L19m4857:+3.21 L23m2586:-4.21 L21m2337:+0.84 | ' night' 0.70, ' the' 0.12, ' dusk' 0.02
+n2586 off                          p(night) 0.998  night-day +10.99 night-dawn +9.37 | L15a1230:-1.12 L18m5425:+12.75 L18m5635:+2.31 L19m4857:+13.62 L23m2586:-0.00 L21m2337:+4.43 | ' night' 1.00, ' nights' 0.00, ' dusk' 0.00
+--- does the opposite neuron fire elsewhere? (value at the last token)
+opposite  -0.48  The soup is hot but the ice cream is -> ' cold' 0.63
+opposite  -1.01  The elevator goes up and then comes -> ' down' 0.52
+opposite  -1.63  The hawk sleeps by night and hunts by -> ' day' 0.97
+opposite  +0.07  He is tall but his brother is -> ' shorter' 0.29
+opposite  -0.06  The first box is heavy and the second box is -> ' light' 0.63
+opposite  +0.01  She arrived early but he arrived -> ' late' 0.47
+opposite  -0.32  One twin is quiet and the other is -> ' loud' 0.33
+opposite  -1.04  The left door is open and the right door is -> ' closed' 0.68
+opposite  -0.83  In summer it is warm and in winter it is -> ' cold' 0.78
+opposite  -0.66  Turn the light on, then turn it -> ' off' 0.95
+opposite  -1.61  The good news came first, then the -> ' bad' 0.39
+opposite  -1.00  North is up and south is -> ' down' 0.93
+other     -0.07  The soup is hot and the tea is also -> ' hot' 0.70
+other     -0.04  The capital of France is -> ' Paris' 0.50
+other     -0.06  She bought bread, milk and -> ' eggs' 0.32
+other     +0.01  The cat sat on the -> ' mat' 0.33
+other     -0.03  He opened the book and began to -> ' read' 0.80
+other     -0.10  My favourite colour is -> ' blue' 0.20
+other     +0.02  The train leaves the station at -> ' ' 0.69
+other     +0.00  We went to the beach to -> ' see' 0.10
+other     +0.01  Two plus two is -> ' four' 0.43
+other     +0.01  The film was directed by -> ' **' 0.07
+other     +0.03  I would like a cup of -> ' coffee' 0.44
+other     -0.00  The children played in the -> ' park' 0.18

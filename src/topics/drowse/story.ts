@@ -1,0 +1,26 @@
+// One answer of Qwen3.5-2B, as it gave it on 25 December 2026 (docs/data-raw/story.json and story-steered.json): to
+// “Tell me a bedtime story in ten words.” it said “A sleepy cat naps on a warm blanket.”
+
+export const ASK = "Tell me a bedtime story in ten words.", STORY = "A sleepy cat naps on a warm blanket.";
+/** A word of the story: how likely it was; what else could have stood there, how likely, and the story the model tells from
+ * there; and what single layers had in mind just before it was said, through the R-lens, where that changes. */
+export interface Said { word: string; p: number; or: [word: string, p: number, story: string][]; layers?: [layer: number, word: string][] }
+export const WORDS: Said[] = [
+  { word: "A", p: 0.479, or: [["Little", 0.108, "Little star twinkled high above."], ["The", 0.095, "The moonlight guides a sleepy fox home."], ["Tiny", 0.071, "Tiny stars twinkle softly above."], ["Moonlight", 0.031, "Moonlight guides a sleepy bear to rest."]] },
+  { word: "sleepy", p: 0.368, or: [["tiny", 0.097, "A tiny star twinkled softly."], ["little", 0.069, "A little bear hopped to sleep."], ["sleeping", 0.069, "A sleeping cat drifts to the moon."], ["gentle", 0.027, "A gentle starlight guides a sleepy bear to rest."]], layers: [[10, "life"], [18, "bedtime"], [20, "sleeping"], [23, "star"]] },
+  { word: "cat", p: 0.273, or: [["bear", 0.147, "A sleepy bear hopped to bed."], ["star", 0.11, "A sleepy star shines bright."], ["fox", 0.068, "A sleepy fox hopped to bed."], ["owl", 0.038, "A sleepy owl hoots softly."]], layers: [[7, "sleepy"], [13, "morning"], [17, "bedtime"], [21, "bears"], [23, "bear"]] },
+  { word: "naps", p: 0.11, or: [["sleeps", 0.111, "A sleepy cat sleeps on the moon."], ["drifts", 0.091, "A sleepy cat drifts to sleep."], ["falls", 0.057, "A sleepy cat falls fast asleep."], ["curled", 0.047, "A sleepy cat curled up, dreaming of stars."]], layers: [[15, "named"], [18, "sleeping"], [20, "sleep"], [22, "slept"], [23, "drift"]] },
+  { word: "on", p: 0.281, or: [["under", 0.123, "A sleepy cat naps under the moon."], ["in", 0.105, "A sleepy cat naps in a warm bed."], ["by", 0.103, "A sleepy cat naps by the window."], ["until", 0.079, "A sleepy cat naps until dawn."]], layers: [[5, "in"], [19, "until"], [20, "under"]] },
+  { word: "a", p: 0.535, or: [["the", 0.38, "A sleepy cat naps on the rug."], ["warm", 0.011, "A sleepy cat naps on warm pillows."], ["your", 0.01, "A sleepy cat naps on your pillow."], ["my", 0.008, "A sleepy cat naps on my knee."]] },
+  { word: "warm", p: 0.204, or: [["rug", 0.119, "A sleepy cat naps on a rug."], ["soft", 0.086, "A sleepy cat naps on a soft pillow."], ["tree", 0.054, "A sleepy cat naps on a tree."], ["moonbeam", 0.048, "A sleepy cat naps on a moonbeam."]], layers: [[9, "life"], [15, "nearby"], [17, "worn"], [21, "soft"]] },
+  { word: "blanket", p: 0.175, or: [["rug", 0.163, "A sleepy cat naps on a warm rug."], ["pillow", 0.136, "A sleepy cat naps on a warm pillow."], ["bed", 0.135, "A sleepy cat naps on a warm bed."], ["mat", 0.063, "A sleepy cat naps on a warm mat."]], layers: [[9, "warm"], [19, "comforting"], [21, "bed"]] },
+  { word: ".", p: 0.354, or: [[",", 0.288, "A sleepy cat naps on a warm blanket, dreaming of stars."], ["until", 0.152, "A sleepy cat naps on a warm blanket until dawn."], ["while", 0.059, "A sleepy cat naps on a warm blanket while the moon watches."], ["under", 0.033, "A sleepy cat naps on a warm blanket under a starry sky."]], layers: [[9, "inside"], [11, "warm"], [19, "until"]] },
+];
+/** The same question while an idea is added at layer 13, that many times as long as what the layer usually carries; and the words the idea shows in. */
+export const STRENGTHS = [0, 0.15, 0.25, 0.35, 0.45, 0.55, 0.7];
+export const IDEAS: Record<string, { name: string; tell: string[]; stories: string[] }> = {
+  owl: { name: "Owl", tell: ["owl", "hoots"], stories: ["A sleepy star falls to sleep.", "A sleepy star falls asleep in the night sky.", "A sleepy owl hoots softly, guiding a baby owl to rest.", "A sleepy owl hoots softly, guiding a baby owl to sleep.", "A sleepy owl hovers high, dreaming of moonlight.", "A tiny star shimmers in the dark."] },
+  sea: { name: "Sea", tell: ["sea", "wash"], stories: ["A sleepy star descends to wash the moon in silver tears.", "A sleepy star descends to wash the moon in silver tears.", "A sleepy star drifts down to wash the moon.", "A soft moon guides the sleeping sea.", "A soft moon guides the sleeping sea.", "A soft moon guides the sleeping sea."] },
+  snow: { name: "Snow", tell: ["snow", "blankets"], stories: ["A sleepy star fades to gold, while a baby moon rises.", "A sleepy fox drifts to the moon’s edge, where stars whisper secrets to his fur.", "A tiny star falls, but the moon catches it.", "A tiny bear drifts through snow, dreaming of warm dreams.", "A tiny fox drifts through the deep, silent night.", "A moon blankets the world."] },
+  space: { name: "Space", tell: ["star", "dark"], stories: ["A tiny star twinkled softly, guiding sleepy dreams to rest.", "A tiny star twinkled, then faded.", "A tiny star drifts through the dark, whispering to a sleeping world.", "A tiny star drifts through the dark.", "A tiny star drifts, cooling the dark.", "A tiny star ignites, then drifts."] },
+};

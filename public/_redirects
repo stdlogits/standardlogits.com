@@ -1,0 +1,7 @@
+# Pages that were replaced by another. scripts/verify-deployment.mjs asks for each.
+/persona /adaptive-representation 301
+/qk-neuron /k-and-q-neurons 301
+/triply-gated-attention /bilinear-triply-gated-attention 301
+/sparse-autoencoder /feature 301
+/natural-language-autoencoder /automatic-labels 301
+/parameter-decomposition /atomistic-interpretability 301

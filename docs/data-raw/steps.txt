@@ -1,0 +1,37 @@
+Q: An owl catches 5 mice every night and eats 2 of them. How many mice are left over after 4 nights? 
+DIRECT: '1' 
+STEPS: Here is the step-by-step calculation:
+
+1.  **Start with the initial amount**: 5 mice.
+2.  **Subtract the eaten mice per night**: $5 - 2 = 3$ mice remaining after the first night.
+3.  **Repeat for the second night**: $3 - 2 = 1$ mouse remaining.
+4.  **Repeat for the third night**: $1 - 2 = -1$ mouse remaining.
+5.  **Repeat for the fourth night**: $-1 - 2 = -3$ mice remaining.
+
+**Answer:**
+There are **- 
+------
+Q: An owl had 23 feathers. It lost 9 and grew 14 new ones. Then it lost 6 more. How many feathers does it have? 
+DIRECT: '20' 
+STEPS: Here is the step-by-step calculation:
+
+1.  **Start**: 23 feathers
+2.  **Add**: +14 new feathers
+    *   $23 + 14 = 37$
+3.  **Subtract**: -6 feathers
+    *   $37 - 6 = 31$
+
+**Answer:** The owl has **31** feathers. 
+------
+Q: There are 3 trees. Each tree has 4 nests. Each nest has 2 owls. 5 owls fly away. How many owls are left? 
+DIRECT: '2' 
+STEPS: **Step 1: Calculate the total number of owls initially.**
+*   3 trees × 4 nests/tree = 12 nests
+*   12 nests × 2 owls/nest = **24 owls**
+
+**Step 2: Subtract the owls that flew away.**
+*   24 owls - 5 owls = **19 owls**
+
+**Answer:**
+There are **19** owls left. 
+------

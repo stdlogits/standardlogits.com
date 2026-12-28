@@ -2,96 +2,88 @@
 
 ## What this is
 
-The source of [standardlogits.com](https://standardlogits.com), the site of Standard Logits: one page
-with the name as a language model reads it, the work (Neuron Lens and Drowse) and the people. A static
-site (Vite 8, Svelte 5 runes, TypeScript; no SvelteKit, no server code), prerendered to HTML at build
-time and hydrated in the browser.
+The source of [standardlogits.com](https://standardlogits.com), a visual guide to interpretability by Standard Logits.
+Each topic is one interactive picture that goes through three to five steps, with one line of text for each. A static site (Vite 8, Svelte 5 runes, TypeScript; no
+SvelteKit, no server code), prerendered to HTML at build time and hydrated in the browser. The pictures are drawn with
+WebGL 2, without a graphics library.
+
+How things look is in [DESIGN.md](DESIGN.md), and how a topic is made in [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Layout
 
-- `src/main.ts`: hydrates the prerendered page (or, on the dev server's empty shell, mounts it).
-  `src/server.ts`: the server build's entry, which the prerender uses.
-- `src/App.svelte`: the shell (header, footer, the page or the missing page) and the head's title and
-  canonical link. `src/Hero.svelte`, `src/Work.svelte`, `src/People.svelte`: the page's three parts;
-  `src/Part.svelte`: a part's title beside its body.
-- `src/lib/standard.json`: the hero's numbers (below). `src/lib/odds.ts`: how they are written.
-  `src/lib/theme.ts`: the theme, from Logprob's `createTheme`.
-- `public/`: copied into the build as is. `_headers` (CSP, security headers, caching), `robots.txt`,
-  `sitemap.xml`, `llms.txt`, the mark (`favicon.svg`) and the images drawn from it and the card.
-  `vite.config.ts` serves Logprob's `theme-preflight.js` beside them (it applies the stored theme before
-  first paint; a file, not inline, because the CSP allows no inline script); `index.html` gives it the
-  theme's key.
-- `scripts/site/`: `standard.py` (the numbers), `prerender.mjs` (the build's last step),
-  `render.mjs`, `paint/river.py` and `card.html` (the images; the card is a painting, `river.py`, with
-  the name set over it by `card.html`, as Logprob's DESIGN.md draws a card: Python with numpy, scipy and Pillow). `scripts/deploy.sh`, `scripts/verify-deployment.mjs`:
-  deploy and the live check. `scripts/deploy-mail.sh`: deploys the catch-all's Email Worker.
-- `mail/`: that Worker (`worker.js`) and its Wrangler config (below, "Mail").
+- `src/topics/<slug>/`: a topic. `topic.ts` holds its words, `scene.ts` its picture, `data.json` its numbers if it has any.
+  `src/topics/index.ts` finds the folders and holds their order, which is the way Next goes.
+- `src/engine/`: the one stage behind all pages. `stage.svelte.ts` (the frame loop, going from picture to picture, pointing and
+  pressing), `play.ts` (what a scene gets), `frame.ts` (what it draws into), `kit.ts` (shapes that several topics share),
+  `paint.ts` (draws cells and strings), `overlay.ts` (words and pressable parts, as DOM), `morph.ts` (how one picture becomes
+  the next), `sky.ts`, `curtain.ts`, `drape.ts` and `formations.ts` (the lights), `film.ts` (pictures made of lights), `pane.ts` (the
+  glass of the fields), `icons.ts`,
+  `colour.ts`, `maths.ts`, `measure.ts`.
+- `src/pages/`: `Home.svelte` and `home/` (the home page, one long picture: docs/ENGINE.md), `Topic.svelte` (title, line, picture, steps), `Contribute.svelte` and `End.svelte`.
+- `src/ui/`: the search, the card of a pressed part, the controls, the equations, and what is behind "More".
+- `src/lib/`: the router, the search's ranking, the TeX subset, widths of titles, the theme.
+- `src/App.svelte`: the shell. `src/main.ts` hydrates a prerendered page, or mounts on the dev server's empty shell.
+  `src/server.ts`: the server build's entry, which the prerender uses. `src/site.css`: type sizes and the page's grid.
+- `src/data/`, `public/data/`: numbers that more than one picture uses, and the larger files that are fetched (their names carry
+  a version, because they are cached for a year: a changed file needs a new name).
+- `docs/`: how a topic is made (`ENGINE.md`), where the numbers come from (`SOURCES.md`, `data-raw/`).
+- `tools/`: photographs and checks of the pictures. `scripts/site/`: the prerender, the share pictures, the icons.
+  `scripts/data/`: how the data of two topics was made. `scripts/deploy.sh`, `scripts/verify-deployment.mjs`: deploy and the live
+  check. `mail/`, `scripts/deploy-mail.sh`: the mail's Worker (below).
 
-## Design
+## Rules that are easy to break
 
-The site is drawn in Logprob, the design language of every Standard Logits product, which lives in
-[`stdlogits/logprob`](https://github.com/stdlogits/logprob): the package `@stdlogits/logprob`, pinned in
-`package.json` to a tag. Its `DESIGN.md` (`node_modules/@stdlogits/logprob/DESIGN.md` at the pinned
-version) is the design, and its tokens, faces, motion, tip, theme and pieces are the only ones the site
-uses. A change to Logprob lands in that repository first, as a new tag, and reaches the site as a pin
-bump; a piece copied into the site to change it would split the site from every other Standard Logits
-surface. This repository's `DESIGN.md` lists what the site
-draws for itself.
+- The design is Logprob, pinned in `package.json` to a tag of [`stdlogits/logprob`](https://github.com/stdlogits/logprob). A
+  change to it lands there first and reaches the site as a pin bump; a piece copied into the site to change it would split
+  the site from every other Standard Logits surface.
+- Every colour stands for one thing (DESIGN.md): the ramp is the model, slate is what we do to it. No yellow: that is
+  for synthetic neurons. No hex value in a scene. The page takes its tones from the package; `src/engine/colour.ts` repeats them for
+  the pictures, and has to agree.
+- A page that takes another's place gets a line in `public/_redirects`. A new topic needs a sign (`scripts/site/glyphs.mjs`, `npm run icons`) and
+  a small picture for its card (`npm run pictures <topic>` after a build).
+- Text comes in the page's sizes only (`s.big`, `s.small`, `s.word`, `s.text`), and a page's words are few (docs/ENGINE.md).
+- A scene keeps no variables between frames. It draws everything from `s`, so every step can be turned round at any moment.
+- Every number, quote and model's reply on the site is a real one, with its source in docs/SOURCES.md or under More. A sketch
+  is called one on its card.
+- No topic page scrolls, and nothing scrolls sideways down to 320 px.
+- The prerendered markup and the browser's first render have to agree, so nothing rendered may depend on the time or the
+  browser. The theme, the canvas and everything measured start in `onMount`.
+- `100svh` and `100dvh` differ on an iPhone (537 and 620 px on an open Duo), and its keyboard moves the page: the search takes
+  its height from `visualViewport`, and `router.stood` keeps the page's place from before it opened.
+- Phones: the search opens on click or focus, not on pointerdown; frost goes on `::before`; taps are counted by `pointerup`.
+- Pinching stays possible, one finger's swipe turns the page (`Topic.svelte`, `fingers`).
 
-The site follows Logprob exactly: flat and borderless, the depth tint as the one accent and only as fill, Wix
-Madefor only with tabular numbers, motion on one curve, show rather than tell. Phone widths down to
-320 px must not scroll sideways.
-
-The dev server serves Logprob as source rather than pre-bundling it (`optimizeDeps.exclude`), because
-vite-plugin-svelte's pre-bundling hands its `.svelte.ts` modules to Svelte with their types still in;
-the server build compiles it too (`ssr.noExternal`) rather than leaving `.svelte` files to Node.
-
-## The numbers
-
-The hero shows what Qwen3-8B-Base expects after "Standard": its five likeliest next tokens, then
-" Log", our name's first token, with its rank, then "its"; its intro also runs through a sample of the
-tokens ranked between (32 ranks spaced on a log scale, keeping tokens the title's face can set on one
-line). Every token and number comes from
-`src/lib/standard.json`, which `scripts/site/standard.py` writes (`python scripts/site/standard.py`;
-it needs torch, transformers and the model, from the shared `~/.venv`). It runs the model in float32:
-in bfloat16 the logits near 27 round to steps of 0.125, which ties tokens that differ and moves the
-small probabilities between devices. It needs a rerun only when the model or the prompt changes; its
-output is committed, and the images are redrawn from it (`npm run images`). The page writes nothing about the model that the
-file doesn't hold, and the head and `llms.txt` say "far down the list" rather than a rank, so they
-don't drift from it.
+The dev server serves Logprob as source rather than pre-bundling it (`optimizeDeps.exclude`), because vite-plugin-svelte's
+pre-bundling hands its `.svelte.ts` modules to Svelte with their types still in; the server build compiles it too
+(`ssr.noExternal`) rather than leaving `.svelte` files to Node.
 
 ## The build
 
-`npm run build` builds the client into `dist`, builds `src/server.ts` for Node into `.ssr`, and
-`scripts/site/prerender.mjs` renders the page into `dist/index.html` (at `<!--ssr-head-->` and
-`<!--ssr-body-->`) and the missing page into `dist/404.html`, which Pages serves with a 404 for any
-path without a file. Hydration needs the prerendered markup and the browser's first render to agree,
-so nothing rendered may depend on the time or the browser: the footer's year is fixed at build time
-(`__YEAR__` in `vite.config.ts`), and the theme and the hero's intro start in `onMount`.
+`npm run build` builds the client into `dist`, builds `src/server.ts` for Node into `.ssr`, and `scripts/site/prerender.mjs`
+renders every page into a file of its own (`dist/mlp.html` is served at `/mlp`), the missing page into `dist/404.html`, and
+writes `sitemap.xml` and `llms.txt` (its introduction is `scripts/site/llms.md`). It puts each page's description, link preview,
+structured data and preloads into its head. The organisation is `https://standardlogits.com/#organization`, treetown is
+`https://standardlogits.com/#treetown`, and a9lim is `https://a9l.im/#person`, as on neuron-lens.com. The missing page is marked
+`noindex`. `robots.txt` welcomes every crawler.
 
-## What the site says about itself
-
-`index.html` holds the head: the description, Open Graph and Twitter tags, icons and JSON-LD (the
-organisation, its two members, the site). a9lim is `https://a9l.im/#person`, as on neuron-lens.com;
-treetown is `https://standardlogits.com/#treetown`, and the organisation
-`https://standardlogits.com/#organization`. The prerender strips the description, link previews and
-JSON-LD from the missing page and marks it `noindex`. `robots.txt` welcomes every crawler.
-
-## People
-
-Each person in `src/People.svelte` has a handle (linked to their X account), a role and a site. A
-profile picture goes under `src/assets/` and into the entry's `picture` (imported, so Vite hashes it);
-without one the page draws a disc with the name's first letter.
+The share picture shows a topic's name, definition and first picture, so a change to one of them needs `npm run build && npm run cards
+<slug>`; the new picture in `public/cards/` is committed, and the next build puts it into the page's head.
 
 ## Testing
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, `check` and `build` on every push to `main` and every
-pull request to it. It never deploys.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, `check` and `build` on every push to `main` and every pull request to it. It
+never deploys.
 
-`scripts/verify-deployment.mjs` checks a served site against `public/_headers` and the build: the
-page and the missing page, every file the site serves about itself, and a Chromium smoke that the
-page hydrates under the CSP and that choosing a token changes the title. Before a first deploy it can
-run against Wrangler's local Pages server, which applies `_headers` and `404.html` as Pages does:
+With `npm run dev -- --port 5200` running:
+
+```bash
+node tools/audit.mjs all               # text that is cut off, covered, wrapped or too small, at every window size
+node tools/steps.mjs <slug> <folder>   # every step of a topic on one sheet for each window size
+```
+
+`scripts/verify-deployment.mjs` checks a served site against `public/_headers` and the build: every page, the missing page,
+every file the site serves about itself, and in Chromium that a page hydrates under the CSP. It can run against Wrangler's local
+Pages server, which applies `_headers` and `404.html` as Pages does (and reads `_headers` only when it starts):
 
 ```bash
 npm run build
@@ -105,11 +97,23 @@ node scripts/verify-deployment.mjs http://127.0.0.1:8788 --build dist
 a9's own Cloudflare account, production branch `main`, then verifies `https://standardlogits.com`. The
 Cloudflare user logged in on this machine also reaches the account that hosts drowse.ai, so the script
 pins every Wrangler call to `CLOUDFLARE_ACCOUNT_ID`, which it requires (from the environment or
-`~/.config/cloudflare/standardlogits.env`, outside the repo). A Wrangler command for this site without
-that account ID can land in drowse.ai's account instead. The Pages project and the custom domain must exist in that account
-first. Rocket Loader and email obfuscation are off, since they add inline scripts the CSP blocks. The
+`~/.config/cloudflare/standardlogits.env`, outside the repo). A Wrangler command for this
+site without that account ID can land in drowse.ai's account instead. The Pages project and the custom domain must exist in
+that account first. Rocket Loader is off, since it adds inline scripts the CSP blocks. The
 zone's HSTS setting (a9's) replaces the header with `max-age=31536000; includeSubDomains; preload`,
 which `_headers` repeats (a year is the least the preload list accepts).
+
+`https://staging.standardlogits.com` shows the project's branch `staging` (a proxied CNAME to
+`staging.standardlogits.pages.dev`), which never touches the live site. To put a build there, committed or not:
+
+```bash
+npm run build
+CLOUDFLARE_ACCOUNT_ID=<a9's account> ./node_modules/.bin/wrangler pages deploy dist --project-name standardlogits --branch staging --commit-dirty=true
+node scripts/verify-deployment.mjs https://staging.standardlogits.com --build dist
+```
+
+`_headers` keeps staging out of search engines. The zone's email obfuscation is on: the `email_off` marks in `index.html` keep it
+away from the pages.
 
 ## Mail
 

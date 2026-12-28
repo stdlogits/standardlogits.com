@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Checks a deployed standardlogits.com: the page, the missing page and every file the site serves
-// answer as Cloudflare Pages should serve this build, with the headers public/_headers sets, and the
-// prerendered page hydrates under that CSP (the dev server sends no CSP, so only a deployed site can
-// fail that way).
+// Checks a deployed standardlogits.com: every page the sitemap lists, the missing page and every file the
+// site serves about itself answer as Cloudflare Pages should serve this build, with the headers
+// public/_headers sets, and a prerendered page hydrates under that CSP (the dev server sends no CSP, so only
+// a deployed site can fail that way).
 //
 //   node scripts/verify-deployment.mjs [origin]      default https://standardlogits.com
 //     --build dist     wait (up to five minutes) for the live page to be this local build, then also
@@ -25,7 +25,7 @@ function parseHeadersFile(text) {
   for (const [number, raw] of text.split("\n").entries()) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
-    if (line.startsWith("/")) {
+    if (line.startsWith("/") || line.startsWith("https://")) {
       rule = { path: line, set: [], unset: [] };
       rules.push(rule);
       continue;
@@ -42,13 +42,13 @@ function parseHeadersFile(text) {
   return rules;
 }
 
-/** The headers _headers gives a path: each matching rule in order removes its "! Name" headers, then
+/** The headers _headers gives a path on a host: each matching rule in order removes its "! Name" headers, then
  * sets its own, joining with a comma any that an earlier rule set and didn't remove. */
-function headersFor(rules, pathname) {
+function headersFor(rules, host, pathname) {
   const out = new Map();
   for (const rule of rules) {
     const pattern = new RegExp(`^${rule.path.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
-    if (!pattern.test(pathname)) continue;
+    if (!pattern.test(rule.path.startsWith("/") ? pathname : `https://${host}${pathname}`)) continue;
     for (const name of rule.unset) out.delete(name);
     for (const [name, value] of rule.set) out.set(name, out.has(name) ? `${out.get(name)}, ${value}` : value);
   }
@@ -56,7 +56,7 @@ function headersFor(rules, pathname) {
 }
 
 function assertHeaders(response, rules, pathname) {
-  for (const [name, expected] of headersFor(rules, pathname)) {
+  for (const [name, expected] of headersFor(rules, new URL(response.url).host, pathname)) {
     const actual = response.headers.get(name);
     assert.ok(actual !== null, `${pathname}: no ${name} header`);
     assert.equal(actual, expected, `${pathname}: ${name}`);
@@ -69,18 +69,20 @@ const mime = (response) => (response.headers.get("content-type") ?? "").split(";
 const get = (origin, path) => fetch(new URL(path, origin), { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(30_000) });
 const assetRefs = (html) => [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]).sort();
 
-// What the site serves about itself: the mark and the card (scripts/site/render.mjs) and the files in
-// public/ that describe it.
+// What the site serves about itself: the mark (scripts/site/icons.mjs), the lists the build writes and what is in public/.
 const SITE_FILES = [
+  ["/icons/index.svg", ["image/svg+xml"]],
+  ["/icons/index.png", ["image/png"]],
+  ["/icons/index-touch.png", ["image/png"]],
   ["/favicon.svg", ["image/svg+xml"]],
   ["/favicon.ico", ["image/x-icon", "image/vnd.microsoft.icon"]],
   ["/apple-touch-icon.png", ["image/png"]],
   ["/icon-512.png", ["image/png"]],
-  ["/card.webp", ["image/webp"]],
   ["/llms.txt", ["text/plain", "text/markdown"]],
   ["/robots.txt", ["text/plain"]],
   ["/sitemap.xml", ["application/xml", "text/xml"]],
   ["/theme-preflight.js", ["text/javascript", "application/javascript"]],
+  ["/data/units.v1.bin", null],
 ];
 
 /** Polls / until it references the same assets as the local build: Pages takes a little while. */
@@ -95,23 +97,44 @@ async function waitForBuild(origin, buildDir) {
   }
 }
 
-async function checkPages(origin, rules, buildDir) {
-  const response = await get(origin, "/");
-  assert.equal(response.status, 200, `/: HTTP ${response.status}`);
-  assert.equal(mime(response), "text/html", `/: ${mime(response)}`);
-  assertHeaders(response, rules, "/");
+/** The paths the sitemap lists: every page of the site. */
+async function sitemap(origin) {
+  const response = await get(origin, "/sitemap.xml");
+  assert.equal(response.status, 200, `/sitemap.xml: HTTP ${response.status}`);
+  return [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
+}
+
+async function checkPage(origin, rules, buildDir, path) {
+  const response = await get(origin, path);
+  assert.equal(response.status, 200, `${path}: HTTP ${response.status}`);
+  assert.equal(mime(response), "text/html", `${path}: ${mime(response)}`);
+  assertHeaders(response, rules, path);
   const html = await response.text();
   // Prerendered: the page is in the HTML, not only drawn by script.
-  assert.match(html, /<h1[^>]*>Standard /, "/ has no prerendered title");
-  assert.ok(html.includes("@treetowntree") && html.includes("@_a9lim"), "/ has no prerendered people");
-  // The CSP allows no inline script, so anything the zone injects (Rocket Loader, email obfuscation)
-  // would be blocked. The JSON-LD is a data block, which never runs.
+  assert.match(html, /<h1[^>]*>/, `${path} has no prerendered title`);
+  // The CSP allows no inline script, so anything the zone injects (Rocket Loader, email obfuscation) would be blocked.
+  // The JSON-LD is a data block, which never runs.
   const inline = [...html.matchAll(/<script\b(?![^>]*\bsrc=)(?![^>]*\btype="application\/ld\+json")[^>]*>/gi)];
-  assert.equal(inline.length, 0, `/ has ${inline.length} inline script(s), which the CSP blocks`);
+  assert.equal(inline.length, 0, `${path} has ${inline.length} inline script(s), which the CSP blocks`);
   const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
-  assert.ok(ld, "/ has no JSON-LD");
+  assert.ok(ld, `${path} has no JSON-LD`);
   JSON.parse(ld);
-  if (buildDir) assert.equal(html, await readFile(resolve(buildDir, "index.html"), "utf8"), `/ differs from ${buildDir}/index.html`);
+  const card = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert.ok(card, `${path} has no picture for links to it`);
+  const picture = await get(origin, new URL(card).pathname);
+  assert.equal(picture.status, 200, `${new URL(card).pathname}: HTTP ${picture.status}`);
+  assert.equal(mime(picture), "image/webp", `${new URL(card).pathname}: ${mime(picture)}`);
+  await picture.body?.cancel();
+  // Cloudflare takes the email_off marks (index.html) out of the pages it serves.
+  const plain = (text) => text.replace(/<!--\/?email_off-->/g, "");
+  if (buildDir) assert.equal(plain(html), plain(await readFile(resolve(buildDir, `${path === "/" ? "index" : path.slice(1)}.html`), "utf8")), `${path} differs from ${buildDir}`);
+  return html;
+}
+
+async function checkPages(origin, rules, buildDir) {
+  const paths = await sitemap(origin), refs = new Set();
+  assert.ok(paths.includes("/") && paths.length > 1, "the sitemap lists no topics");
+  for (let i = 0; i < paths.length; i += 8) for (const html of await Promise.all(paths.slice(i, i + 8).map((path) => checkPage(origin, rules, buildDir, path)))) for (const ref of assetRefs(html)) refs.add(ref);
 
   const path = `/no-such-page-${crypto.randomUUID().slice(0, 8)}`;
   const missing = await get(origin, path);
@@ -119,7 +142,7 @@ async function checkPages(origin, rules, buildDir) {
   const body = await missing.text();
   assert.ok(body.includes("data-missing") && body.includes('name="robots" content="noindex"'), `${path} is not the missing page`);
 
-  for (const ref of assetRefs(html).filter((ref) => /\.(js|css)$/.test(ref))) {
+  for (const ref of refs) {
     const asset = await get(origin, ref);
     assert.equal(asset.status, 200, `${ref}: HTTP ${asset.status}`);
     assert.match(asset.headers.get("cache-control") ?? "", /\bimmutable\b/, `${ref}: not immutable`);
@@ -128,10 +151,18 @@ async function checkPages(origin, rules, buildDir) {
 }
 
 async function checkFiles(origin, rules, buildDir) {
+  // The pages that another took the place of lead there.
+  for (const line of (await readFile(resolve(root, "public/_redirects"), "utf8")).split("\n")) {
+    const [from, to, code] = line.trim().split(/\s+/);
+    if (!from?.startsWith("/")) continue;
+    const response = await get(origin, from);
+    assert.equal(response.status, +code, `${from}: HTTP ${response.status}`);
+    assert.equal(new URL(response.headers.get("location"), origin).pathname, to, `${from} leads to the wrong page`);
+  }
   for (const [path, types] of SITE_FILES) {
     const response = await get(origin, path);
     assert.equal(response.status, 200, `${path}: HTTP ${response.status}`);
-    assert.ok(types.includes(mime(response)), `${path}: ${mime(response)}`);
+    if (types) assert.ok(types.includes(mime(response)), `${path}: ${mime(response)}`);
     assertHeaders(response, rules, path);
     const bytes = Buffer.from(await response.arrayBuffer());
     if (buildDir) assert.ok(bytes.equals(await readFile(resolve(buildDir, path.slice(1)))), `${path} differs from ${buildDir}`);
@@ -139,8 +170,7 @@ async function checkFiles(origin, rules, buildDir) {
   }
 }
 
-// ---------- Browser smoke: the page hydrates under the CSP, the intro runs down the list and lands on
-// ·Log, and choosing a token changes the title
+// ---------- Browser smoke: a topic hydrates under the CSP, its picture is drawn, Next goes on, and the search finds things
 
 async function browserSmoke(origin) {
   const { chromium } = await import("@playwright/test");
@@ -155,18 +185,15 @@ async function browserSmoke(origin) {
     });
     page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
     page.on("console", (message) => { if (message.type() === "error") problems.push(`console: ${message.text()}`); });
-    await page.goto(origin, { waitUntil: "domcontentloaded" });
-    const slot = page.locator("h1 .slot .morph-source");
-    assert.equal(await slot.textContent(), "Log", "the title's slot doesn't hold ·Log");
-    // The slot (and the skipped line, when given) holding these texts.
-    const holds = ([text, skip]) => document.querySelector("h1 .slot .morph-source")?.textContent === text && (skip === undefined || document.querySelector(".dist .skip .morph-source")?.textContent === skip);
-    const standard = JSON.parse(await readFile(resolve(root, "src/lib/standard.json"), "utf8"));
-    const skipped = `${(standard.name.pieces[0].rank - standard.top.length - 1).toLocaleString("en-US")} more`;
-    await page.waitForFunction(holds, [standard.top[0].token.trim()], { timeout: 8000 }).catch(() => problems.push("the intro didn't start: the page didn't hydrate"));
-    await page.waitForFunction(holds, ["Log", skipped], { timeout: 10000 }).catch(() => problems.push("the intro didn't land on ·Log"));
-    await page.getByRole("button", { name: /deviation/ }).click();
-    await page.mouse.move(0, 0);
-    await page.waitForFunction(() => document.querySelector("h1 .slot .morph-source")?.textContent === "deviation", null, { timeout: 5000 }).catch(() => problems.push("choosing ·deviation didn't change the title: the page didn't hydrate"));
+    await page.goto(`${origin}/mlp`, { waitUntil: "domcontentloaded" });
+    await page.locator(".pad").first().waitFor({ state: "attached", timeout: 15000 }).catch(() => problems.push("/mlp: nothing in the picture can be pressed: the page didn't hydrate, or has no WebGL 2"));
+    const first = await page.locator(".plate-says").last().textContent();
+    await page.locator(".plate-next").click();
+    await page.waitForFunction((was) => document.querySelector(".plate-says")?.textContent !== was, first, { timeout: 5000 }).catch(() => problems.push("/mlp: Next didn't go on"));
+    await page.keyboard.press("/");
+    await page.keyboard.type("what does neuron lens do", { delay: 20 });
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`${origin}/neuron-lens`, { timeout: 5000 }).catch(() => problems.push("the search didn't lead to /neuron-lens"));
     problems.push(...(await page.evaluate(() => /** @type {any} */ (window).__csp)).map((line) => `CSP: ${line}`));
   } finally {
     await browser.close();

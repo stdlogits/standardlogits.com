@@ -62,8 +62,8 @@ rev=$(git rev-parse HEAD)
 npm ci
 npm run check
 npm run build
-[[ -f dist/index.html && -f dist/404.html ]] || { echo 'deploy: the build made no dist/index.html or dist/404.html' >&2; exit 1; }
-grep -q '@treetowntree' dist/index.html || { echo 'deploy: dist/index.html is not prerendered' >&2; exit 1; }
+[[ -f dist/index.html && -f dist/404.html && -f dist/mlp.html ]] || { echo 'deploy: the build made no dist/index.html, dist/404.html or dist/mlp.html' >&2; exit 1; }
+grep -q 'does</span>' dist/index.html || { echo 'deploy: dist/index.html is not prerendered' >&2; exit 1; }
 echo "deploy: dist has $(find dist -type f | wc -l | tr -d ' ') files, $(du -sh dist | cut -f1)"
 
 [[ "$dry_run" == 1 ]] && exit 0

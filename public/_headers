@@ -19,9 +19,13 @@
   X-Frame-Options: SAMEORIGIN
   Cache-Control: no-cache
 
+# The branch staging of the Pages project: not for search engines (Pages says so itself only on pages.dev).
+https://staging.standardlogits.com/*
+  X-Robots-Tag: noindex
+
 # The zone's browser cache TTL raises no-cache to four hours on what Cloudflare caches (images,
-# scripts, robots.txt), so those ask for that themselves: the mark's images, the social card,
-# theme-preflight.js and robots.txt. (Before /assets/*, which keeps its own.)
+# scripts, robots.txt), so those ask for that themselves: the mark's images, the pictures links are
+# shown with, theme-preflight.js and robots.txt. (Before /assets/* and /data/*, which keep their own.)
 /*.png
   ! Cache-Control
   Cache-Control: public, max-age=14400
@@ -48,5 +52,10 @@
 
 # Hashed by Vite: a new build has new names.
 /assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# What the pictures are drawn from. Each file has its version in its name: a changed one has a new name.
+/data/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable

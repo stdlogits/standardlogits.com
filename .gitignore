@@ -5,3 +5,4 @@ test-results/
 .wrangler/
 .DS_Store
 __pycache__/
+notes/
