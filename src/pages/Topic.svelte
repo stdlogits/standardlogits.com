@@ -13,6 +13,7 @@
   import type { Control } from "../engine/play";
   import { measure } from "../engine/measure";
   import { OPENS, stage, ui } from "../engine/stage.svelte";
+  import { ahead } from "../lib/ahead";
   import { settle } from "../lib/flight";
   import { arrive, entering, lift as takes } from "../lib/melt";
   import { LOST, view } from "../lib/view.svelte";
@@ -38,7 +39,7 @@
   const label = $derived(row ? Math.ceil(wide(end ? says : "Next")) + 1 : undefined);
 
   /** The bar at the foot is one sheet. It reaches as far as what is on it at this step: to the left where the window is wide, upward on a phone. What stands on it keeps its place meanwhile, the button that leads on above all. */
-  let dock = $state<HTMLElement>(), across = $state(0), reach = $state<{ w: number; up: number }>(), tall = 0;
+  let dock = $state<HTMLElement>(), across = $state(0), reach = $state<{ w: number; up: number }>(), tall = 0, /** The sheet hasn't been measured yet. Its first width is where it starts from, and nothing to glide to. */ fresh = $state(true);
   $effect(() => {
     void [step, label, controls, row, across, tight, away, view.faces];
     if (!dock || !line || !go) return;
@@ -95,7 +96,9 @@
       covers = up > 6; if (up !== was) place(true);
     });
   });
-  const place = (soft = false) => { const box = space(); if (box) stage.place(box, soft); };
+  /** Another topic is on its way: the picture that is still there keeps its place until that one takes it over. */
+  let coming = false;
+  const place = (soft = false) => { const box = coming ? null : space(); if (box) stage.place(box, soft); };
   /** The window has changed, or only what stands around the picture: then it goes over to its new room. */
   let shown = false;
   const again = () => { if (!shown) return; const now = `${innerWidth} ${innerHeight}`; sort(); if (go) type = parseFloat(getComputedStyle(go).fontSize); if (now !== size) flushSync(lay); place(now === size); reads(); if (stage.away !== away) { stage.away = away; stage.wake(); } size = now; };
@@ -125,18 +128,19 @@
     untrack(() => {
       // The title of a page that was gone on to comes once the last one has left; one that was pressed flies up (below), and one that goes down into the picture lets it wait (flight.ts).
       if (!first && !view.pressed && !stage.still) title?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 110, fill: "backwards", easing: "ease" });
-      first = false;
+      first = false; coming = shown;
       stage.rise = 1; stage.lit = 0.13;
       const from = view.pressed; view.pressed = null; const card = takes(now);
       void Promise.all([topic(now)!.scene(), tell(now)]).then(async ([m]) => {
         if (now !== slug) { card?.gone(); return; }
+        if (fresh && dock) { void getComputedStyle(dock, "::before").width; fresh = false; }
         controls = m.default.controls ?? []; drag = !!m.default.drag; fingers(); told = paragraphs(now); whose = now; // until here the last page's words are still there, unseen
         gives = lines(topic(now)!).some((_, i) => !sets(i));
         await tick(); flushSync(lay); stage.away = away; reads();
         const grown = await stage.show(m.default, now, step, space(), card?.at);
         if (grown) card?.open(grown, OPENS * 1000); else card?.gone();
         shown = true;
-        if (now === slug) settle(title, under);
+        if (now === slug) { coming = false; settle(title, under); place(true); }
       });
       void tick().then(() => {
         if (card || from) wait(card ? 470 : 480); // otherwise the two lines change over by themselves
@@ -145,7 +149,7 @@
         title.animate([{ transform: `translate(${from.x - (from.size ? 0 : (r.width * k) / 2) - r.left}px, ${from.y - (r.height * k) / 2 - r.top}px) scale(${k})`, opacity: from.size ? 1 : 0.2 }, { opacity: 1, offset: 0.25 }, { transform: "none", opacity: 1 }], { duration: card ? OPENS * 1000 : 760, easing: "cubic-bezier(.45,0,.2,1)" });
       });
       // What comes next is fetched ahead, so that it is there when it is wanted.
-      const ahead = after(now); if (ahead) setTimeout(() => { void ahead.scene().then((m) => m.default.load?.()); void tell(ahead.slug); }, 1200);
+      const next = after(now); if (next) setTimeout(() => { if (now === slug) ahead(next.slug); }, 1200);
     });
   });
 
@@ -199,7 +203,7 @@
   </div>
 
   <footer class="plate-foot foot" bind:this={foot}>
-    <div class="dock" bind:this={dock} bind:clientWidth={across} style:--w={reach && `${reach.w}px`} style:--up={reach && `${reach.up}px`}>
+    <div class="dock" class:fresh bind:this={dock} bind:clientWidth={across} style:--w={reach && `${reach.w}px`} style:--up={reach && `${reach.up}px`}>
     {#if controls.length}<Controls {controls} step={away ? -1 : step} />{/if}
     <nav aria-label="Steps" class:last={full || tight} bind:clientWidth={row} bind:this={line}>
       <!-- On the first step there is none before it: the way back to where one came from is in the bar. -->
@@ -250,6 +254,7 @@
   .dock { --tall: calc(var(--press) - 6px); --turn: 420ms cubic-bezier(0.3, 0, 0.1, 1); /* the sheet and all that stands on it go by this one, so that they stay together */ position: relative; isolation: isolate; display: flex; align-items: center; gap: 8px 12px; max-width: 100%; padding: 6px; }
   .dock::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 auto; width: min(var(--w, 100%), 100%); border-radius: calc(var(--tall) / 2 + 6px); background: var(--sheet); box-shadow: var(--rest-on); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); transition: width var(--turn), top var(--turn); }
   nav { flex: none; display: flex; align-items: center; min-width: 0; }
+  .fresh::before { transition: none; }
   .dock .btn { height: var(--tall); border-radius: calc(var(--tall) / 2); }
   .dock .before { width: var(--tall); margin-right: 4px; transition: margin-right var(--turn), opacity 240ms var(--ease), scale var(--turn), background-color var(--fast) var(--ease); }
   .dock .none { margin-right: calc(-1 * var(--tall)); opacity: 0; scale: 0.8; }

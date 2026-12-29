@@ -10,7 +10,7 @@ import { DAWN, hang, type View } from "./curtain";
 import { Drape } from "./drape";
 import { CELL, Frame, type Part, type Word } from "./frame";
 import { clamp, hash, lerp, sideways, sizes, smooth, typed } from "./maths";
-import { measure } from "./measure";
+import { faces, measure } from "./measure";
 import { camera, mixFrames, plan, type Plan } from "./morph";
 import { Overlay } from "./overlay";
 import { Panes, type Glazed } from "./pane";
@@ -20,8 +20,9 @@ import { Play, type Scene } from "./play";
 import { ABOVE, AHEAD, HUSHES, OVER, Sky, type Glass, type SkyState, type Units } from "./sky";
 
 export interface Box { x: number; y: number; w: number; h: number }
-/** Where the lights stand: x, y, size and strength for each unit. */
-export type Formation = (u: Units, box: Box) => Float32Array;
+/** Where the lights stand: x, y, size and strength for each unit. It is worked out one of its `n` steps after another, so that it can be done in pieces ahead of time. */
+export interface Job { out: Float32Array; n: number; put(i: number): void }
+export type Formation = (u: Units, box: Box) => Job;
 
 /** What the page's own elements need to know. */
 export const ui = $state({ near: "", part: null as Part | null, up: false, lost: false, peek: false, /** Where a part's card begins on a phone, at the foot of the window; 0 when there is none. */ card: 0 });
@@ -39,6 +40,14 @@ const TIMES = { into: 1, out: 0.95, across: 0.95 };
 export const OPENS = 0.72, SHUTS = 0.62;
 /** Formations that go by the whole window: on a card they are cut off. */
 const BROAD = new Set(["river", "sea", "sea-high"]);
+
+const at = (b: Box) => `${Math.round(b.x)} ${Math.round(b.y)} ${Math.round(b.w)} ${Math.round(b.h)}`;
+/** Lets the browser do what else there is to do: draw a frame, answer a press. `idle`: until there is nothing. */
+const rest = (idle = true) => new Promise<void>((r) => { if (idle && "requestIdleCallback" in window) requestIdleCallback(() => r(), { timeout: 400 }); else if (idle) setTimeout(r, 14); else { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); } });
+
+let fired: Promise<Uint8Array | null> | null = null;
+/** How hard every unit fired on each word. main.ts asks for it before the page is set up: fetched any earlier, from the HTML, it would hold up the code. */
+export const firing = () => (fired ??= fetch("/data/units.v1.bin").then(async (r) => (r.ok && r.body ? new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()) : null)).catch(() => (fired = null)));
 
 class Stage {
   /** Set by the page: what a pressed part does. */
@@ -60,7 +69,7 @@ class Stage {
   private glasses = new Map<string, Glass & { set: boolean; at: [number, number, number] }>();
   glass(id: string, x: number, y: number, r: number, on: number, clear = 0, rim = 1, a = 1) { this.glasses.set(id, { x, y, r, on, clear, rim, a, set: true, at: [x, y, r] }); }
   /** The fields one writes in: glass that mirrors the sky (pane.ts), wherever their elements stand just now. */
-  private fields = new Map<HTMLElement, { at: string; near: number }>(); private shift = 0;
+  private fields = new Map<HTMLElement, { at: string; near: number; styles?: CSSStyleDeclaration[] }>(); private shift = 0;
   field(el: HTMLElement) { this.fields.set(el, { at: "", near: 0 }); this.wake(); return () => { setTimeout(() => { this.fields.delete(el); this.wake(); }, 300); }; /* it goes with the page it was on */ }
   /** A field's flight, taken along by the stage's own clock: the browser would move its words a frame or two ahead of the glass. */
   private flights = new Map<Animation, number>();
@@ -69,12 +78,14 @@ class Stage {
     for (const [a, t] of this.flights) { const now = t + dt * 1000; if (a.playState === "paused" && now < Number(a.effect!.getComputedTiming().endTime)) { a.currentTime = now; this.flights.set(a, now); } else { this.flights.delete(a); if (a.playState === "paused") a.finish(); } }
     const all: Glazed[] = [];
     for (const [el, f] of this.fields) {
-      const r = el.getBoundingClientRect(); let much = r.width > 0 && r.bottom > -this.top && r.top < this.h - this.top && getComputedStyle(el).visibility !== "hidden" ? 1 : 0;
-      for (let x: HTMLElement | null = el; x && much > 0.004 && x !== document.body; x = x.parentElement) much *= Number(getComputedStyle(x).opacity);
+      // Its own style, and those of all it stands in: they stay up to date by themselves.
+      if (!f.styles) { f.styles = []; for (let x: HTMLElement | null = el; x && x !== document.body; x = x.parentElement) f.styles.push(getComputedStyle(x)); }
+      const r = el.getBoundingClientRect(), own = f.styles[0]; let much = r.width > 0 && r.bottom > -this.top && r.top < this.h - this.top && own.visibility !== "hidden" ? 1 : 0;
+      for (const c of f.styles) if (much > 0.004) much *= Number(c.opacity);
       const to = much && el.matches(":focus-within, :hover") ? 1 : 0; f.near = this.still || Math.abs(to - f.near) < 0.01 ? to : f.near + (to - f.near) * (1 - Math.exp(-dt * 9));
       const at = `${r.left.toFixed(1)} ${r.top.toFixed(1)} ${r.width.toFixed(1)} ${r.height.toFixed(1)} ${much.toFixed(2)} ${f.near.toFixed(2)}`;
       if (at !== f.at) { f.at = at; this.shift = 3; }
-      if (much > 0.004) all.push({ x: r.left, y: r.top, w: r.width, h: r.height, bend: (parseFloat(getComputedStyle(el).borderTopLeftRadius) * r.height) / Math.max(1, el.offsetHeight), much, near: f.near });
+      if (much > 0.004) all.push({ x: r.left, y: r.top, w: r.width, h: r.height, bend: (parseFloat(own.borderTopLeftRadius) * r.height) / Math.max(1, el.offsetHeight), much, near: f.near });
     }
     return all;
   }
@@ -86,7 +97,7 @@ class Stage {
 
   private canvas: HTMLCanvasElement | null = null; private gl: WebGL2RenderingContext | null = null;
   private sky: Sky | null = null; private paint: Paint | null = null; private overlay: Overlay | null = null; private panes: Panes | null = null;
-  private raf = 0; private last = 0; private beat = 0; private w = 0; private h = 0; private dpr = 1;
+  private raf = 0; private last = 0; private w = 0; private h = 0; private dpr = 1;
   private dark = 0; private goal = 0; private C: Palette = palette(0); private cDark = 0;
   private shown = new Frame(); private fresh = new Frame(); private fa = new Frame(); private fb = new Frame(); private old: Frame | null = null;
   private way: { plan: Plan; u: number; secs: number } | null = null;
@@ -153,10 +164,10 @@ class Stage {
   private start() {
     const gl = this.canvas?.getContext("webgl2", { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: "high-performance" }) ?? null;
     this.gl = gl;
-    if (!gl) { ui.lost = true; ui.up = true; return; }
+    if (!gl) { ui.lost = true; ui.up = true; this.lighted(); return; }
     gl.enable(gl.BLEND); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     const small = Math.min(screen.width, screen.height) < 700;
-    this.sky = new Sky(gl, small ? 3 : 1); this.paint = new Paint(gl); this.panes = new Panes(gl); this.made.clear(); document.documentElement.dataset.glass = "";
+    this.sky = new Sky(gl, small ? 3 : 1); this.paint = new Paint(gl); this.panes = new Panes(gl); this.primed = false; document.documentElement.dataset.glass = "";
     if (this.sk.a === "held") { this.sk.a = this.sk.b; this.sk.go = 1; this.sk.secs = 0; }
     this.measure(); this.pair(this.sk.a, this.sk.b);
     this.levels = null; void this.fire();
@@ -176,14 +187,14 @@ class Stage {
   }
   /** How hard a unit fires on the word being read, 0 to 1. */
   level(unit: number) { const p = this.sky?.packed; if (!p) return 0.4; const b = p[this.reading().word * 116736 + (unit >> 1)]; return (unit & 1 ? b & 15 : b >> 4) / 15; }
+  /** The lights are there, or won't come. What isn't in sight can be fetched from then on. */
+  private lighted = () => {}; lights = new Promise<void>((r) => { this.lighted = r; });
   /** Fetches how hard every unit fired, and lights them by it. */
   private fire() {
     return (this.levels ??= (async () => {
-      const r = await fetch("/data/units.v1.bin");
-      if (!r.ok || !r.body) return;
-      const bytes = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+      const bytes = await firing(); if (!bytes) return;
       this.sky?.setLevels(bytes); this.warm = true; this.wake();
-    })().catch(() => {}));
+    })().catch(() => {}).then(this.lighted));
   }
   /** What the lights need for their first flight is made ready while nothing moves yet: a phone takes a moment for it. */
   private warm = false;
@@ -232,8 +243,8 @@ class Stage {
   lay(lay: Lay) {
     const t = this.tour ?? this.kept?.tour;
     if (!t) return;
-    t.lay = lay; t.key += 1;
-    if (this.tour) { this.made.clear(); if (lies(this.sk.a) || lies(this.sk.b)) this.pair(this.sk.a, this.sk.b, true); this.wake(); }
+    t.lay = lay; t.key = this.known(lay);
+    if (this.tour) { if (lies(this.sk.a) || lies(this.sk.b)) this.pair(this.sk.a, this.sk.b, true); this.foresee(t); this.wake(); }
   }
   /** Moves a control under the picture (Controls.svelte). */
   dial: (id: string, value: number | string) => void = () => {};
@@ -254,9 +265,10 @@ class Stage {
     const there = step || this.tour ? undefined : this.peeking && this.seen > 0.5 && this.play?.scene === scene ? this.play : undefined;
     const play = there ?? new Play(scene); if (!there) { play.settle(step); play.t = 0.35; } // what it does as it comes up begins while the last one still goes
     play.go = (n) => this.turn(n); play.dial = (id, v) => this.dial(id, v);
+    const to = skyOf(scene, step);
+    if (!this.still) { await this.ahead(to, false, () => turn === this.loading, room, false); if (turn !== this.loading) return; }
     this.leave(slug); this.back(); this.move(room);
     this.tour = null; this.play = play;
-    const to = skyOf(scene, step);
     if (card && !this.still) { play.t = 60; return this.unfold(card, to); } // what was to be seen on the card is there from the start
     this.begin(slug); this.travel(to);
   }
@@ -279,6 +291,7 @@ class Stage {
     const turn = ++this.loading;
     await scene.load?.();
     if (turn !== this.loading || !this.veiled) return;
+    if (!this.still) { await this.ahead(skyOf(scene, 0), false, () => turn === this.loading, box, true); if (turn !== this.loading || !this.veiled) return; }
     const play = new Play(scene); play.settle(0);
     this.kept ??= { play: this.play, tour: this.tour, box: this.box, slug: this.slug };
     this.leave(slug); this.from = "";
@@ -307,7 +320,7 @@ class Stage {
     const room = this.box, own = this.sk.b, stood = this.at[1], from = this.sunk;
     this.leave(""); this.back(); this.move();
     const plays = scenes.map((s) => { const p = new Play(s); p.settle(0); return p; });
-    this.play = null; this.tour = { plays, lay: lay(), key: 1 }; this.y = scrollY;
+    this.play = null; { const at = lay(); this.tour = { plays, lay: at, key: this.known(at) }; } this.y = scrollY;
     const old = this.old!, bare = scenes.length === 1;
     if (!this.still && (card || bare)) {
       if (card) {
@@ -320,11 +333,16 @@ class Stage {
     this.sinks = from - Math.min(this.y, 1.5 * this.tall); this.sinking = 0; this.lying = !this.veiled;
     if (!this.fold?.lights) this.scrub(true);
     if (bare && !this.fold) this.sk.secs = Math.min(this.sk.secs, 0.75); // no lights behind the list for long
-    // Where the lights will stand further down is worked out while nothing else is going on.
-    const ids = this.tour.lay.skies.map((q) => q.id), idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 60));
-    const ahead = (i: number) => { if (i < ids.length) idle(() => { if (this.tour?.plays !== plays || !this.sky) return; const f = this.stand(ids[i]); if (f) this.sky.stock(f); ahead(i + 1); }); };
-    ahead(0);
+    this.foresee(this.tour);
   }
+  /** Where the lights will stand further down is worked out while nothing else is going on, once the page's own faces are there. */
+  private foresee(t: NonNullable<Stage["tour"]>) {
+    const key = t.key, now = () => this.tour === t && t.key === key && !!this.sky;
+    void document.fonts.ready.then(async () => { for (const q of t.lay.skies) { if (!now()) return; const f = await this.ahead(q.id, true, now); if (f && now()) { await rest(); this.sky?.stock(f); } } });
+  }
+  /** The same page laid out the same way has the same number, so that the lights' places on it are still known when somebody comes back to it. */
+  private laid = new Map<string, number>(); private lays = 0;
+  private known(l: Lay) { const now = JSON.stringify(l), key = this.laid.get(now) ?? (this.lays += 1); this.laid.delete(now); this.laid.set(now, key); if (this.laid.size > 6) this.laid.delete(this.laid.keys().next().value!); return key; }
   private from = ""; private pressed = "";
   /** The word that names a part is the title of the page it opens: it is lifted out of the picture, and set down in it again on the way back. */
   private lifted = ""; private landing = ""; private set = "";
@@ -404,7 +422,6 @@ class Stage {
   private pair(a: string, b: string, again = false) {
     const s = this.sk;
     if (!this.sky || (!again && s.a === a && s.b === b && (b === "aurora" || this.stood === this.room()))) { s.a = a; s.b = b; return; }
-    if (again) this.made.clear();
     if (again && !s.scrub && this.caught(b, (1 - s.go) * s.secs)) return; // they are on their way: it goes on, to where that is now
     // The lights leave from where they stand, whatever room there is by now.
     const from = again ? this.stand(a) : a === s.b ? (s.even && s.go < 0.5 ? this.at[0] : this.at[1]) : a === s.a ? this.at[0] : this.stand(a);
@@ -420,24 +437,59 @@ class Stage {
     s.go = 0; s.secs = Math.max(0.3, secs);
     return true;
   }
-  /** Where the lights stand in a formation. The last few are kept, so that scrolling back and forth works nothing out twice. */
+  /** Where the lights stand in a formation. The last few are kept, and all of the home page's, so that scrolling back and forth or coming back works nothing out twice. */
   private made = new Map<string, Float32Array>(); private at: [Float32Array | null, Float32Array | null] = [null, null];
-  /** The formations are made anew: the page's own typeface has come, and one of them is made of letters. */
-  again() { this.made.clear(); this.pair(this.sk.a, this.sk.b, true); this.wake(); }
+  /** The page's own typeface has come, and one of the formations is made of letters. */
+  again() { this.pair(this.sk.a, this.sk.b, true); this.wake(); }
   private stand(id: string) {
-    if (id === "aurora" || !this.formations[plain(id)]) return null;
-    const own = lies(id) ? (this.tour ?? this.kept?.tour)?.lay.skies.find((q) => q.id === id)?.box : undefined, box = own ?? this.fit?.to ?? this.box, key = `${id} ${this.room()}`, f = this.made.get(key) ?? (own ? this.formations[plain(id)](this.sky!.u, box) : this.within(this.formations[id](this.sky!.u, box), box));
-    this.made.delete(key); this.made.set(key, f);
-    if (this.made.size > 8) this.made.delete(this.made.keys().next().value!);
+    const w = this.wanted(id); if (!w) return null;
+    let f = this.made.get(w.key);
+    if (!f) { const j = this.begun.get(w.key) ?? { job: w.make(), at: 0 }; for (let i = j.at; i < j.job.n; i += 1) j.job.put(i); f = this.done(w, j.job); }
+    else { this.made.delete(w.key); this.made.set(w.key, f); }
     return f;
   }
+  /** What a formation is worked out from, and under which name it is kept: everything it goes by is in that (not the window's height, which a phone changes while a page is scrolled). `room`: the picture's place, where that is not yet what it will be; `beside`: next to the search's results. */
+  private wanted(id: string, room?: Box, beside = !!this.kept && this.play !== this.kept.play) {
+    if (id === "aurora" || !this.formations[plain(id)] || !this.sky) return null;
+    const own = lies(id) ? (this.tour ?? this.kept?.tour)?.lay.skies.find((q) => q.id === id)?.box : undefined, box = own ?? room ?? this.fit?.to ?? this.box, u = this.sky.u, { big, small } = sizes(9, 9);
+    if (own) beside = false;
+    return { key: `${id} ${own ? this.room() : at(box)} ${beside} ${innerWidth} ${innerWidth > innerHeight} ${devicePixelRatio} ${big} ${small} ${faces}`, make: () => this.formations[plain(id)](u, box), last: (f: Float32Array) => (beside ? this.within(f, box) : f) };
+  }
+  private begun = new Map<string, { job: Job; at: number }>();
+  private done(w: NonNullable<ReturnType<Stage["wanted"]>>, job: Job) {
+    const f = w.last(job.out); this.begun.delete(w.key); this.made.set(w.key, f);
+    for (const own of [true, false]) { const all = [...this.made.keys()].filter((k) => lies(k) === own); if (all.length > (own ? 8 : 5)) this.made.delete(all[0]); }
+    return f;
+  }
+  /** Works a formation out ahead, a few milliseconds at a time: in the pauses (`idle`), or as fast as it goes without holding anything up. `on` says whether it is still wanted. */
+  private async ahead(id: string, idle: boolean, on: () => boolean, room?: Box, beside?: boolean) {
+    const w = this.wanted(id, room, beside); if (!w) return null;
+    const there = this.made.get(w.key); if (there) return there;
+    if (idle) { await rest(); if (!on()) return null; }
+    let j = this.begun.get(w.key); if (!j) { j = { job: w.make(), at: 0 }; this.begun.set(w.key, j); if (this.begun.size > 3) this.begun.delete(this.begun.keys().next().value!); }
+    for (;;) {
+      const until = performance.now() + (idle ? 3 : 14);
+      while (j.at < j.job.n && performance.now() < until) for (const to = Math.min(j.job.n, j.at + 2048); j.at < to; j.at += 1) j.job.put(j.at);
+      const now = this.made.get(w.key); if (now) return now; // somebody needed it at once meanwhile
+      if (j.at >= j.job.n) return this.done(w, j.job);
+      await rest(idle); if (!on()) return null;
+    }
+  }
+  /** Somebody is about to open a topic: its picture's lights are worked out already, for the room the picture on this page has. Where there is none, at least the shapes they stand in are cut out. */
+  async expect(scene: Scene, step = 0) {
+    await scene.load?.(); if (this.still || this.kept) return;
+    const turn = this.loading, id = skyOf(scene, step);
+    if (this.play) await this.ahead(id, true, () => turn === this.loading);
+    else if (!this.cut.has(id)) { this.cut.add(id); await rest(); if (turn === this.loading) this.wanted(id, { x: 0, y: 0, w: innerWidth, h: this.tall * 0.6 }, false)?.make(); }
+  }
+  private cut = new Set<string>();
   /** Beside the search's results the lights keep to the picture's own side. */
   private within(f: Float32Array, box: Box) {
-    if (this.kept && this.play !== this.kept.play) for (let i = 0; i < f.length; i += 4) if (f[i] < box.x + 90 && hash(i * 3 + 7) > smooth((f[i] - box.x + 100) / 190)) f[i + 3] = 0;
+    for (let i = 0; i < f.length; i += 4) if (f[i] < box.x + 90 && hash(i * 3 + 7) > smooth((f[i] - box.x + 100) / 190)) f[i + 3] = 0;
     return f;
   }
   /** The picture's place as a word, and the one the lights stand in. */
-  private room() { if (this.tour) return `page ${this.tour.key}`; const b = this.fit?.to ?? this.box; return `${Math.round(b.x)} ${Math.round(b.y)} ${Math.round(b.w)} ${Math.round(b.h)}`; }
+  private room() { return this.tour ? `page ${this.tour.key}` : at(this.fit?.to ?? this.box); }
   private stood = "";
   /** The room the lights stood in before, and the room they stand in just now: on the way, where they go from one to the other as they are. */
   private gone: Box | null = null;
@@ -531,7 +583,7 @@ class Stage {
     if (!t) { if (this.play) { this.play.here = come; this.run(this.play, out, dt); } else out.clear(); return; }
     // Every picture that is in sight, where it lies on the page.
     out.clear();
-    t.plays.forEach((p, i) => { const b = t.lay.boxes[i], y = b.y - this.y; if (y > this.tall * (1 + AHEAD) || y + b.h < -this.tall * AHEAD) { p.away = true; return; } if (p.away) { p.away = false; p.t = 0; } p.here = come; this.run(p, out, dt, { ...b, y }, false); });
+    t.plays.forEach((p, i) => { const b = t.lay.boxes[i], y = b.y - this.y; if (y > this.tall * (1 + AHEAD) || y + b.h < -this.tall * AHEAD) { p.away = true; p.sight = false; return; } p.sight = y < this.tall && y + b.h > 0; if (p.away) { p.away = false; p.t = 0; } p.here = come; this.run(p, out, dt, { ...b, y }, false); });
   }
 
   /** Where there is something to read on a page that scrolls, in blocks: what the page says, and the words in its pictures. */
@@ -559,24 +611,28 @@ class Stage {
     this.canvas!.style.transform = this.rode = to; // the words and the parts have their places on the page itself
   }
 
+  /** The graphics card's programs are made. */
+  private primed = false;
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
     const gl = this.gl;
     if (!gl || !this.sky || !this.paint || !this.overlay || !this.w) return;
+    if (!this.primed && !(this.primed = this.sky.ready && this.paint.ready && this.panes!.ready)) return;
     const dt = this.last ? Math.min((now - this.last) / 1000, 0.05) : 1 / 60, real = this.last ? now - this.last : 16;
     const s = this.sk, plays = this.tour?.plays.filter((p) => !p.away) ?? (this.play ? [this.play] : []), y = !this.tour ? 0 : this.tour.held ? this.y : Math.round(scrollY * devicePixelRatio) / devicePixelRatio, moved = y !== this.y;
     if (!!this.tour !== this.toured) { this.toured = !!this.tour; this.wasY = y; }
-    this.y = y; this.ride(); if (this.tour) this.scrolls(y);
+    this.y = y;
     if (this.fit) { const g = this.fit; g.u = Math.min(1, g.u + dt / 0.5); const k = smooth(g.u); this.box = g.u < 1 ? { x: g.to.x, y: lerp(g.from.y, g.to.y, k), w: g.to.w, h: lerp(g.from.h, g.to.h, k) } : g.to; if (g.u >= 1) this.fit = null; }
-    const busy = !!this.way || this.dawn < 1 || !!this.ebb || !!this.fold || !!this.fit || s.secs > 0 || s.open < 1 || s.rise !== this.rise || s.wave >= 0 || this.drape.live || this.pond.live || this.parting.live || s.veil !== (this.veiled ? 1 : 0) || this.seen !== this.wants || this.tell !== (this.told && !this.veiled ? 1 : 0) || this.dark !== this.goal || plays.some((p) => p.moving || (p.scene.live && !this.still)) || (this.glasses.size > 0 && !this.still) || moved || this.loose > 0 || s.lag !== 0 || this.sinks !== 0 || this.lying !== (!!this.tour && !this.veiled) || this.pointer.down || this.shift > 0 || this.flights.size > 0;
-    // With nothing but the aurora moving, every other frame is enough.
-    this.beat += 1;
-    if (!busy && this.beat & 1) return;
+    const busy = !!this.way || this.dawn < 1 || !!this.ebb || !!this.fold || !!this.fit || s.secs > 0 || s.open < 1 || s.rise !== this.rise || s.wave >= 0 || this.drape.live || this.pond.live || this.parting.live || s.veil !== (this.veiled ? 1 : 0) || this.seen !== this.wants || this.tell !== (this.told && !this.veiled ? 1 : 0) || this.dark !== this.goal || plays.some((p) => p.moving || (p.sight && p.scene.live && !this.still)) || (this.glasses.size > 0 && !this.still) || moved || this.loose > 0 || s.lag !== 0 || this.sinks !== 0 || this.lying !== (!!this.tour && !this.veiled) || this.pointer.down || this.shift > 0 || this.flights.size > 0;
+    // With nothing but the aurora moving, thirty frames a second are enough, on a screen that shows 120 as well.
+    if (!busy && now - this.last < 26) return;
     this.last = now;
+    // First it asks where the fields stand, and only then writes anything into the page.
+    const panes = this.glazed(dt); this.ride(); if (this.tour) this.scrolls(y);
     if (busy && real < 200) { this.slow = lerp(this.slow, real, 0.03); this.tried += 1;
       // Too slow: it draws fewer dots. Where that doesn't help (a phone that saves power gives everything half the frames), they come back.
       if (this.pace && this.tried > 90) { if (this.slow > 0.85 * this.pace) { this.cap = 2; this.fixed = true; this.measure(); } this.pace = 0; }
-      if (this.slow > 30 && this.cap > 1.25 && !this.fixed && !this.pace && this.tried > 90) { this.pace = this.slow; this.tried = 0; this.cap = this.cap > 1.5 ? 1.5 : 1.25; this.measure(); } }
+      if (this.slow > 22 && this.cap > 1.25 && !this.fixed && !this.pace && this.tried > 60) { this.pace = this.slow; this.tried = 0; this.cap = this.cap > 1.5 ? 1.5 : 1.25; this.measure(); } }
 
     if (this.dark !== this.goal) { const d = this.goal - this.dark, m = dt / 0.24; this.dark = Math.abs(d) <= m ? this.goal : this.dark + Math.sign(d) * m; }
     if (this.C.dark !== this.dark || this.cDark !== this.dark) { this.C = palette(smooth(this.dark)); this.cDark = this.dark; this.C.dark = this.dark; }
@@ -634,15 +690,14 @@ class Stage {
     // How far up what lies on the page has gone, and how much of that since the last frame.
     const slide = (id: string) => (lies(id) ? -y : id === "aurora" ? -this.sunk : id === "held" && this.tour ? this.heldY - y : 0), shift = (id: string) => (id === "aurora" ? this.wasSunk - this.sunk : lies(id) || (id === "held" && this.tour) ? this.wasY - y : 0);
     const { w, h, dpr, C } = this, r = this.reading(), aurora = this.hung(), sky = air(smooth(this.dark), this.clock);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const st = {
       air: sky, tones: C.sky.map((c, i) => blend(c, sky[i], aurora)) as [RGB, RGB, RGB], was: s.hung,
       time: this.clock + DAWN, view: this.view(), parting: this.parting, open: smooth(s.open), glow: lerp(s.glow, 0.66, veil), wave: s.wave, fade: [this.hero.h * 0.98, this.hero.h * 1.3],
-      lights: this.dawn * lerp(here, clamp(lerp(s.glow * lerp(0.75, 1, smooth((s.glow - 0.2) / 0.5)), 0.7, veil)), aurora), go: s.go, even: s.even, sweep: WHOLE.has(plain(s.a)) && WHOLE.has(plain(s.b)) ? (s.b === "lens" && s.a.startsWith("marks") ? -0.24 : 0.24) : 0, from: (r.word + 7) % 8, to: r.word, read: smooth(r.u), beat: r.u, run: [this.runs(s.a), this.runs(s.b)], follow: this.loose > 0, dt, water: this.still ? [0, 0, 0, 0] : this.seas(), pond: this.pond.out, bed: riverBed(this.pool()), calm: this.tour ? [-1e5, 1e5] : [this.box.y, this.box.y + this.box.h], hush: this.texts(), told: this.page, tell: [smooth(this.tell), +(this.box.x > this.page[0] + this.page[2])], slide: [slide(s.a), slide(s.b)], shift: [shift(s.a), shift(s.b)], top: this.top, sunk: this.sunk, rides: !!this.rode, glasses: here < 1 ? [...this.glasses.values()].map((g) => ({ ...g, on: g.on * here })) : [...this.glasses.values()],
+      lights: this.dawn * lerp(here, clamp(lerp(s.glow * lerp(0.75, 1, smooth((s.glow - 0.2) / 0.5)), 0.7, veil)), aurora), go: s.go, even: s.even, sweep: WHOLE.has(plain(s.a)) && WHOLE.has(plain(s.b)) ? (s.b === "lens" && s.a.startsWith("marks") ? -0.24 : 0.24) : 0, from: (r.word + 7) % 8, to: r.word, read: smooth(r.u), beat: r.u, run: [this.runs(s.a), this.runs(s.b)], follow: this.loose > 0, dt, water: this.still ? [0, 0, 0, 0] : this.seas(), pond: this.pond.out, bed: riverBed(this.pool()), calm: this.tour ? [-1e5, 1e5] : [this.box.y, this.box.y + this.box.h], hush: this.texts(), told: this.page, tell: [smooth(this.tell), +(this.box.x > this.page[0] + this.page[2])], slide: [slide(s.a), slide(s.b)], shift: [shift(s.a), shift(s.b)], top: this.top, sunk: this.sunk, sight: this.rode ? [Math.max(-this.top, -y), h - this.top] : [0, h / OVER], glasses: here < 1 ? [...this.glasses.values()].map((g) => ({ ...g, on: g.on * here })) : [...this.glasses.values()],
     } satisfies SkyState;
     { const f = this.play?.film; if (f) this.sky.shows(f.of, f.panes, this.box.x, this.box.y); }
     this.paint.time = this.clock; this.paint.dark = C.dark; this.paint.paper = C.paper;
-    const panes = this.glazed(dt); this.wasY = y; this.wasSunk = this.sunk;
+    this.wasY = y; this.wasSunk = this.sunk;
     this.sky.glow(st, C, w, h, dpr, panes.length > 0); this.paint.low(this.shown, w, h, dpr, st.top, here); this.sky.lights(st, C, w, h, dpr); this.sky.glass(st, C, w, h, dpr); this.paint.high(this.shown, here); this.shift -= 1; this.panes?.draw(panes, this.sky.air, st, C, w, h, dpr);
     if (this.away && !this.veiled) this.shown.parts.length = 0;
     this.overlay.draw(this.shown, devicePixelRatio || 1, this.rode ? y : 0);

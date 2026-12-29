@@ -3,8 +3,8 @@
 
 import type { Frame, Part, Word } from "./frame";
 
-interface Shown { el: HTMLElement; text: string; at: string; size: number; weight: number; tone: string; a: number; seen: number; display: boolean; song: boolean; opens: boolean; glass: boolean; below: boolean; mist: number }
-interface Pad { el: HTMLElement; at: string; name: string; to: string; seen: number; part: Part; round: number }
+interface Shown { el: HTMLElement; text: string; at: string; size: number; weight: number; tone: string; a: number; seen: number; display: boolean; song: boolean; opens: boolean; glass: boolean; below: boolean; mist: number; x: number; y: number; turn: number; align: number; dpr: number }
+interface Pad { el: HTMLElement; at: [number, number, number, number]; name: string; to: string; seen: number; part: Part; round: number }
 
 export class Overlay {
   private words = new Map<string, Shown>();
@@ -27,7 +27,7 @@ export class Overlay {
     if (!s) {
       const el = document.createElement("span");
       el.className = "w"; this.wordsAt.append(el);
-      s = { el, text: "", at: "", size: 0, weight: 0, tone: "", a: -1, seen: 0, display: false, song: false, opens: false, glass: false, below: false, mist: 1 };
+      s = { el, text: "", at: "", size: 0, weight: 0, tone: "", a: -1, seen: 0, display: false, song: false, opens: false, glass: false, below: false, mist: 1, x: NaN, y: NaN, turn: 0, align: 0, dpr: 0 };
       this.words.set(w.key, s);
     }
     const st = s.el.style;
@@ -45,7 +45,10 @@ export class Overlay {
     const a = Math.round(w.a * 100) / 100;
     if (s.a !== a) { st.opacity = String(a); s.a = a; }
     // A line's middle lies a little under the middle of its capitals: y is where that is.
-    const at = `translate(${Math.round(w.x * dpr) / dpr}px, ${Math.round((w.y + this.down - (w.turn || w.song ? 0 : w.size * 0.02)) * dpr) / dpr}px) ${this.half(w.align, dpr)}${w.turn ? ` rotate(${w.turn}rad)` : ""}`;
+    const x = Math.round(w.x * dpr) / dpr, y = Math.round((w.y + this.down - (w.turn || w.song ? 0 : w.size * 0.02)) * dpr) / dpr;
+    if (s.x === x && s.y === y && s.turn === w.turn && s.align === w.align && s.dpr === dpr) return; // most of them stand still: nothing has to be written down for those
+    s.x = x; s.y = y; s.turn = w.turn; s.align = w.align; s.dpr = dpr;
+    const at = `translate(${x}px, ${y}px) ${this.half(w.align, dpr)}${w.turn ? ` rotate(${w.turn}rad)` : ""}`;
     if (s.at !== at) { st.transform = at; s.at = at; }
   }
   private half(align: number, dpr: number) {
@@ -61,7 +64,7 @@ export class Overlay {
       el.className = "pad"; el.dataset.part = p.id;
       if (el instanceof HTMLButtonElement) el.type = "button";
       this.partsAt.append(el);
-      s = { el, at: "", name: "", to: "", seen: 0, part: p, round: -1 };
+      s = { el, at: [NaN, 0, 0, 0], name: "", to: "", seen: 0, part: p, round: -1 };
       this.pads.set(p.id, s);
     }
     s.seen = this.turn; s.part = p;
@@ -69,8 +72,8 @@ export class Overlay {
     if (s.to !== to) { s.el.setAttribute("href", to); if (p.href) { s.el.setAttribute("rel", "external noreferrer"); s.el.setAttribute("target", "_blank"); } s.to = to; }
     if (p.on !== undefined) { const on = String(p.on); if (s.el.getAttribute("aria-pressed") !== on) s.el.setAttribute("aria-pressed", on); }
     // At least 28 px either way: a finger has to find it.
-    const w = Math.max(p.w, 28), h = Math.max(p.h, 28), y = (p.y + this.down - h / 2).toFixed(1), at = `${(p.x - w / 2).toFixed(1)}|${y}|${w.toFixed(1)}|${h.toFixed(1)}`;
-    if (s.at !== at) { const st = s.el.style; st.transform = `translate(${(p.x - w / 2).toFixed(1)}px, ${y}px)`; st.width = `${w.toFixed(1)}px`; st.height = `${h.toFixed(1)}px`; s.at = at; }
+    const w = Math.max(p.w, 28), h = Math.max(p.h, 28), to1 = (v: number) => Math.round(v * 10) / 10, X = to1(p.x - w / 2), Y = to1(p.y + this.down - h / 2), W = to1(w), H = to1(h), at = s.at;
+    if (at[0] !== X || at[1] !== Y || at[2] !== W || at[3] !== H) { const st = s.el.style; if (at[0] !== X || at[1] !== Y) st.transform = `translate(${X}px, ${Y}px)`; if (at[2] !== W) st.width = `${W}px`; if (at[3] !== H) st.height = `${H}px`; s.at = [X, Y, W, H]; }
     if (s.round !== p.round) { s.el.style.borderRadius = `${p.round}px`; s.round = p.round; }
   }
   get(id: string): Part | undefined { return this.pads.get(id)?.part; }

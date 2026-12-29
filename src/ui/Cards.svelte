@@ -1,11 +1,22 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import type { Topic } from "../lib/topic";
+  import { stage } from "../engine/stage.svelte";
   import { press } from "../lib/melt";
+  import { router } from "../lib/router.svelte";
   import { view } from "../lib/view.svelte";
 
   // Topics as cards: each with its own picture, its name and the line that says what it is. A card that is pressed opens: its
   // picture grows into the page's, and its name becomes the title. With `rise` they come up as the page is scrolled to them.
-  let { list, eager = 0, rise = false }: { list: Topic[]; eager?: number; rise?: boolean } = $props();
+  // Where they are far down (`later`), their pictures are asked for once the page's own code and its lights are there.
+  let { list, rise = false, later = false }: { list: Topic[]; rise?: boolean; later?: boolean } = $props();
+  /** Only the theme that is shown has its pictures fetched: what isn't displayed is never near the window. */
+  const PICS = [["day", ""], ["dark", "-dark"]];
+  // svelte-ignore state_referenced_locally
+  let here = $state(!later || router.moved);
+  onMount(() => { if (!here) void stage.lights.then(() => (here = true)); });
+  /** A picture that comes after its card fades in. */
+  function late(i: HTMLImageElement) { if (i.complete && i.naturalWidth) return; i.classList.add("late"); const come = () => i.classList.remove("late"); i.addEventListener("load", come, { once: true }); return () => i.removeEventListener("load", come); }
   /** The name on the card goes on as the title of the page it opens. */
   const opens = (slug: string) => (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -15,12 +26,14 @@
 </script>
 
 <ul class="cards">
-  {#each list as t, i (t.slug)}
+  {#each list as t (t.slug)}
     <li data-card={t.slug} data-comes class:rises={rise}>
       <a href="/{t.slug}" onclick={opens(t.slug)}>
         <span class="pic" aria-hidden="true">
-          <img class="day" src="/pictures/{t.slug}.webp?{__PICTURES__}" alt="" width="800" height="500" loading={i < eager ? "eager" : "lazy"} decoding="async" />
-          <img class="dark" src="/pictures/{t.slug}-dark.webp?{__PICTURES__}" alt="" width="800" height="500" loading={i < eager ? "eager" : "lazy"} decoding="async" />
+          {#if here}{#each PICS as [day, name] (day)}
+            {@const at = `/pictures/${t.slug}${name}`}
+            <picture><source type="image/avif" srcset="{at}.avif?{__PICTURES__}" /><img class={day} src="{at}.webp?{__PICTURES__}" alt="" width="800" height="500" loading="lazy" decoding="async" {@attach late} /></picture>
+          {/each}{/if}
         </span>
         <span class="t">{t.title}</span>
         <span class="s">{t.says}</span>
@@ -34,7 +47,9 @@
   li { display: grid; min-width: 0; }
   a { display: grid; align-content: start; gap: 3px; color: var(--ink); text-decoration: none; border-radius: 20px; }
   .pic { position: relative; display: block; aspect-ratio: 8 / 5; margin-bottom: 10px; border-radius: 18px; background: var(--tile); overflow: hidden; transition: background-color 320ms var(--ease), translate 420ms cubic-bezier(0.2, 0, 0, 1); }
-  img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale 700ms cubic-bezier(0.2, 0, 0, 1); }
+  picture { display: contents; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale 700ms cubic-bezier(0.2, 0, 0, 1), opacity 320ms var(--ease); }
+  img:global(.late) { opacity: 0; }
   .dark { display: none; }
   :global(:root[data-theme="dark"]) .day { display: none; }
   :global(:root[data-theme="dark"]) .dark { display: block; }

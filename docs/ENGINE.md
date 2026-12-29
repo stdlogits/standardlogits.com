@@ -235,6 +235,23 @@ The lights are drawn by `sky.ts`: 233,472 points whose places for each formation
 let its colours wander, and `pane.ts` mirrors its light in the fields. Behind text the lights
 thin out, above the picture's room and below it. The stage stops drawing when nothing moves and less motion was asked for.
 
+### What a frame costs
+
+`node tools/speed.mjs <address> [<another>]` measures a built site: how it loads on a slow phone, and what a frame costs at rest, in a
+scroll, under a hand, and from step to step and page to page. With two addresses it compares two builds. Nearly all of a frame is the graphics
+card's work, and most of that is the aurora's light. What keeps it small:
+
+- The light is worked out at half as many rows as columns, because it is soft along its rays, and only for the rows that are in sight (`SkyState.sight`,
+  `Sky.low`). It is poured over the page only as far down as it reaches.
+- Without a glass in the picture the light is drawn by a program that knows of none (`fill` in `sky.ts`).
+- A light that rests is worked out in one formation, and in two only on its way. One that would be too faint for a screen to show is left out.
+- At rest thirty frames a second are drawn, whatever the screen can show. A scene with `live` gets all of them, so it says so only while something in it moves.
+- A formation is a job of many steps (`Job` in `stage.svelte.ts`): one `put` for each light. The stage does it in pieces of a few milliseconds ahead
+  of time (`Stage.ahead`), and all at once only where nobody waited. Its key names everything it depends on, so it is done once for each size of the window.
+- The programs are compiled beside the page, and the first frame waits until they are ready (`ready` in `gl.ts`).
+- Reading a size or a style after a write makes the browser work out the whole page's styles in the middle of a frame. `sideways` and `sizes` know the window's
+  shape without asking.
+
 If WebGL is missing or the browser takes it away, the page says so in the picture's room, and its words, sources and links go on working.
 
 ## The home page
@@ -267,6 +284,7 @@ The tools expect the dev server at `http://localhost:5200`: `npm run dev -- --po
 ```
 npx svelte-check --tsconfig ./tsconfig.json --threshold warning        # no errors, no warnings
 node tools/audit.mjs <slug>                                            # text that is cut off, too small, wrapped or covered, at every size
+node tools/speed.mjs http://127.0.0.1:8791 http://127.0.0.1:8792        # two builds compared: loading and frames
 node tools/audit.mjs <slug> --open                                     # the same with the paragraph open (steps.mjs has --open too)
 node tools/steps.mjs <slug> <folder>                                   # every step, on one sheet for each window size
 node tools/steps.mjs <slug> <folder> d --film 2                   # the way to step 2, a picture every 110 ms (--film -1: the way back to step 1)

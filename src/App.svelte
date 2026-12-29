@@ -3,13 +3,11 @@
   import { ThemeButton, tips, Icon } from "@stdlogits/logprob";
   import Card from "./ui/Card.svelte";
   import Search, { openSearch } from "./ui/Search.svelte";
-  import Home from "./pages/Home.svelte";
-  import Topic from "./pages/Topic.svelte";
-  import Contribute from "./pages/Contribute.svelte";
-  import Topics from "./pages/Topics.svelte";
+  import { all, views } from "./pages";
   import { stage } from "./engine/stage.svelte";
   import { forget } from "./engine/measure";
   import { formations } from "./engine/formations";
+  import { follow } from "./lib/ahead";
   import { leave } from "./lib/flight";
   import { aside, hold, melt, room } from "./lib/melt";
   import { pageAt, router } from "./lib/router.svelte";
@@ -28,14 +26,15 @@
   let canvas = $state<HTMLCanvasElement>(), words = $state<HTMLElement>(), pads = $state<HTMLElement>(), top = $state(true), begun = $state(false);
 
   onMount(() => {
-    const stops = [theme.start(), missing ? () => {} : router.start()];
+    const stops = [theme.start(), missing ? () => {} : router.start(), follow(document)];
     stage.formations = formations;
     stage.open = (part) => { if (!part.to) return; const to = topic(part.to); view.pressed = (to && stage.lift(to.title, part)) ?? { x: part.x, y: part.y }; router.go(`/${part.to}`); };
     stage.theme(theme.mode === "dark", true);
     stage.mount(canvas!, words!, pads!);
     // What was laid out before the page's own faces came is laid out again.
-    const faced = () => { forget(); view.faces += 1; stage.again(); }, late = (e: FontFaceSetLoadEvent) => { if (e.fontfaces.some((x) => x.family.includes("Wix"))) faced(); };
+    const faced = () => { const other = forget(); view.faces += 1; if (other) stage.again(); }, late = (e: FontFaceSetLoadEvent) => { if (e.fontfaces.some((x) => x.family.includes("Wix"))) faced(); };
     void Promise.all([document.fonts.load('600 20px "Wix Madefor Display"'), document.fonts.load('500 20px "Wix Madefor Text"'), document.fonts.ready]).then(() => { faced(); document.fonts.addEventListener("loadingdone", late); });
+    setTimeout(() => void all().catch(() => {}), 1500); // the other pages' code
     return () => { document.fonts.removeEventListener("loadingdone", late); for (const s of stops) s(); stage.unmount(); };
   });
   $effect(() => { stage.theme(theme.mode === "dark", true); });
@@ -97,10 +96,10 @@
     </nav>
   </header>
   <main id="main" tabindex="-1" bind:this={main}>
-    {#if page.kind === "home"}<Home />
-    {:else if page.kind === "topic"}<Topic slug={page.slug} />
-    {:else if page.kind === "contribute"}<Contribute />
-    {:else if page.kind === "topics"}<Topics />
+    {#if page.kind === "home"}<views.home />
+    {:else if page.kind === "topic"}<views.topic slug={page.slug} />
+    {:else if page.kind === "contribute"}<views.contribute />
+    {:else if page.kind === "topics"}<views.topics />
     {:else}
       <section class="missing"><h1>Nothing here yet</h1><p>No topic lives at this address. Search for it, or tell us it is missing.</p><p class="ways"><button type="button" class="link" onclick={() => openSearch()}>Search topics</button><a class="link" href="/contribute">Suggest a topic</a><a class="link" href="/">Home</a></p></section>
     {/if}

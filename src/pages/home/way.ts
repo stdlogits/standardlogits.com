@@ -25,7 +25,8 @@ const capital = (t: string) => t.replace(/^(“?)(.)/, (_, q, c) => q + c.toUppe
 const WORD = 0.8, ROUND = 11;
 
 export default {
-  live: true,
+  /** Under the first screen it is not to be seen yet. */
+  get live() { return !way.now || stage.y + stage.tall > way.now.words[0].y - 60; },
   draw(f, s) {
     const p = way.now, C = s.C;
     if (!p) return;

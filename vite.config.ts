@@ -23,7 +23,7 @@ function themePreflight(): Plugin {
   };
 }
 
-/** A mark of what the cards' pictures hold. Browsers keep a picture for four hours, so a redrawn one needs a new address. */
+/** A mark of what the cards' pictures hold. Browsers keep them for a year (public/_headers), so redrawn ones need a new address. */
 const pictures = () => { const h = createHash("sha256"), at = new URL("public/pictures/", import.meta.url); for (const f of readdirSync(at).sort()) h.update(readFileSync(new URL(f, at))); return h.digest("hex").slice(0, 8); };
 
 // `npm run build` builds the client into dist, builds src/server.ts for Node into .ssr, and
@@ -35,7 +35,11 @@ export default defineConfig({
   // server build compiles it rather than leaving it to Node.
   optimizeDeps: { exclude: ["@stdlogits/logprob"] },
   ssr: { noExternal: ["@stdlogits/logprob"] },
-  build: { target: "es2022", assetsInlineLimit: 0, manifest: true },
+  build: {
+    target: "es2022", assetsInlineLimit: 0, manifest: true, cssCodeSplit: false, // a page is drawn from its HTML, before its own code is there: the styles come with it
+    // What every page needs is one file, and not one for each piece that some page happens to share.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "site", test: /src\/App\.svelte$/ }] } } },
+  },
   define: { __PICTURES__: JSON.stringify(pictures()) },
   server: { port: 5190 },
   preview: { port: 5191 },

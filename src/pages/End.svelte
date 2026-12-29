@@ -29,7 +29,7 @@
   </form>
   <ul class="people">
     {#each PEOPLE as p (p.name)}
-      <li><img src={p.picture} alt="" width="64" height="64" /><span><a class="name" href={p.href} target="_blank" rel="external noreferrer">{p.name}</a>{#if p.site}<a class="link" href="https://{p.site}" target="_blank" rel="external noreferrer">{p.site}</a>{/if}</span></li>
+      <li><img src={p.picture} alt="" width="64" height="64" loading="lazy" decoding="async" /><span><a class="name" href={p.href} target="_blank" rel="external noreferrer">{p.name}</a>{#if p.site}<a class="link" href="https://{p.site}" target="_blank" rel="external noreferrer">{p.site}</a>{/if}</span></li>
     {/each}
   </ul>
   <p class="links">{#each LINKS as x (x.href)}<a class="link" href={x.href} target="_blank" rel="external noreferrer">{x.name}</a>{/each}</p>
@@ -51,6 +51,7 @@
   .people span { display: grid; justify-items: start; gap: 2px; }
   .name { color: var(--ink); font: 600 var(--label)/1.35 var(--text); transition: opacity var(--fast) var(--ease); }
   .links { display: none; }
+  @media (pointer: coarse) { .people { --reach: -1px -8px -12px; } .name { position: relative; } .name::after { content: ""; position: absolute; inset: -12px -8px -1px; } }
   @media (hover: hover) { .name:hover { opacity: 0.7; } }
   @media (max-width: 1080px) { .end { grid-template-columns: minmax(0, 1fr); gap: var(--s6); } .people { grid-template-columns: repeat(3, auto); justify-content: start; gap: var(--s4) var(--s7); } }
   @media (max-width: 720px) {

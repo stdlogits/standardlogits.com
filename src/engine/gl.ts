@@ -1,21 +1,18 @@
 // The few WebGL2 calls the site needs, wrapped once.
 
-/** `kept`: what of the vertex shader's results can be written into a buffer. */
+/** `kept`: what of the vertex shader's results can be written into a buffer. A program is only handed in here. The browser makes several of them at once beside the page, `ready` says whether this one is done, and nobody waits for it before it is used. */
 export function program(gl: WebGL2RenderingContext, vertex: string, fragment: string, kept?: string[]) {
-  const make = (type: number, source: string) => {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, `#version 300 es\nprecision highp float;\nprecision highp int;\n${source}`);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
-    return s;
-  };
-  const p = gl.createProgram()!, v = make(gl.VERTEX_SHADER, vertex), f = make(gl.FRAGMENT_SHADER, fragment);
+  const make = (type: number, source: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, `#version 300 es\nprecision highp float;\nprecision highp int;\n${source}`); gl.compileShader(s); return s; };
+  const p = gl.createProgram()!, v = make(gl.VERTEX_SHADER, vertex), f = make(gl.FRAGMENT_SHADER, fragment), beside = gl.getExtension("KHR_parallel_shader_compile");
   gl.attachShader(p, v); gl.attachShader(p, f); if (kept) gl.transformFeedbackVaryings(p, kept, gl.SEPARATE_ATTRIBS); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) ?? "program");
-  gl.deleteShader(v); gl.deleteShader(f);
-  const at = new Map<string, WebGLUniformLocation | null>();
-  const u = (name: string) => { if (!at.has(name)) at.set(name, gl.getUniformLocation(p, name)); return at.get(name)!; };
-  return { p, u };
+  const at = new Map<string, WebGLUniformLocation | null>(); let sound = false;
+  const check = () => {
+    sound = true;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(v) || gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p) || "program");
+    gl.deleteShader(v); gl.deleteShader(f);
+  };
+  const u = (name: string) => { if (!sound) check(); if (!at.has(name)) at.set(name, gl.getUniformLocation(p, name)); return at.get(name)!; };
+  return { p, u, ready: () => sound || !beside || gl.getProgramParameter(p, beside.COMPLETION_STATUS_KHR) !== false };
 }
 export type Program = ReturnType<typeof program>;
 

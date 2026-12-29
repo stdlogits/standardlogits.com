@@ -59,3 +59,8 @@ https://staging.standardlogits.com/*
 /data/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+
+# The cards' pictures are asked for with a mark of what they hold (vite.config.ts): redrawn ones have a new address.
+/pictures/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

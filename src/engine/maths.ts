@@ -47,7 +47,7 @@ export const softmax = (z: number[], T = 1) => { const m = Math.max(...z), e = z
 
 /** The page's own two sizes of text (`--read` and `--label` in site.css): a picture has no others, but for the words it is about. */
 const type = { read: 24, label: 17 };
-export function typed() { const c = getComputedStyle(document.documentElement); type.read = parseFloat(c.getPropertyValue("--read")) || type.read; type.label = parseFloat(c.getPropertyValue("--label")) || type.label; }
+export function typed() { turned(); const c = getComputedStyle(document.documentElement); type.read = parseFloat(c.getPropertyValue("--read")) || type.read; type.label = parseFloat(c.getPropertyValue("--label")) || type.label; }
 /** How large things are in a picture of that size (`k`), and its sizes of text. `small` is what a part is called and what
     stands beside it, `big` the page's reading size, `word` the words the picture is about: as large as lets the owl's
     sentence stand in one row, or in two on a phone. `text` is running text, where the picture is made of it. What has no room
@@ -60,6 +60,9 @@ export function sizes(w: number, h: number) {
 /** The largest of these sizes that has room, or the last. */
 export const fitting = (list: number[], ok: (size: number) => boolean) => list.find(ok) ?? list[list.length - 1];
 /** Whether there is room for a picture to go sideways, with a sentence in a row that can be read. In an upright window none does, so that no picture turns round when a control takes some of its height. */
-export const sideways = (w: number, h: number) => w > h * 1.2 && w > 520 && innerWidth > innerHeight;
+export const sideways = (w: number, h: number) => w > h * 1.2 && w > 520 && lies;
+/** The window is wider than high. Pictures ask for it many times a frame, and each time the browser would first bring all styles up to date. */
+let lies = false; const turned = () => { lies = innerWidth > innerHeight; };
+if (typeof window !== "undefined") { turned(); addEventListener("resize", turned); }
 /** A whole number with its commas. (toLocaleString takes ten milliseconds the first time, in the middle of a scroll.) */
 export const thousands = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");

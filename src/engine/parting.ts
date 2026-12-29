@@ -14,7 +14,7 @@ export class Parting {
   /** Where the sheet lies on the aurora's plane: its left and upper edge, its width and its height. */
   box: [number, number, number, number] = [0, 0, 1, 1];
   /** Whether any of it is out of its place, and whether it still moves. */
-  open = false; live = false;
+  open = false; live = false; /** How far the point that has gone furthest is from its place, px. */ far = 0;
   private v = new Float32Array(0); private was = new Float32Array(0); private pace = new Float32Array(0); private pin = new Float32Array(0);
 
   /** Lays the sheet out for a window of this size. While it is open it stays as it is when only the height changes a little, as a phone's does when the browser's bars go. */
@@ -57,15 +57,15 @@ export class Parting {
   tick(dt: number) {
     if (!this.open) return;
     const { out, v, was, pace, cols, rows } = this, n = cols * rows, cool = Math.exp(-dt * 0.95), loose = 1 - Math.exp(-dt * 5.5), stiff = Math.min(0.2, (2600 * dt * (rows - 1) ** 2) / this.box[3] ** 2);
-    let most = 0, moved = 0;
+    let most = 0, moved = 0, far = 0;
     // The rays are stiff: what happens to one runs up and down along it.
     for (let i = cols; i < n - cols; i += 1) for (let c = 0; c < 2; c += 1) { const at = 4 * i + c; out[at] += stiff * (out[at - 4 * cols] + out[at + 4 * cols] - 2 * out[at]); }
     for (let i = 0; i < n; i += 1) {
       const at = 4 * i, w = pace[i], e = Math.exp(-w * dt);
-      for (let c = 0; c < 2; c += 1) { const x = out[at + c], s = v[2 * i + c], f = s + w * x; out[at + c] = (x + f * dt) * e; v[2 * i + c] = (s - w * f * dt) * e; moved = Math.max(moved, Math.abs(out[at + c] - was[2 * i + c])); most = Math.max(most, Math.abs(out[at + c])); was[2 * i + c] = out[at + c]; }
+      for (let c = 0; c < 2; c += 1) { const x = out[at + c], s = v[2 * i + c], f = s + w * x; out[at + c] = (x + f * dt) * e; v[2 * i + c] = (s - w * f * dt) * e; moved = Math.max(moved, Math.abs(out[at + c] - was[2 * i + c])); far = Math.max(far, Math.abs(out[at + c])); was[2 * i + c] = out[at + c]; }
       const heat = (out[at + 2] *= cool), d = (heat - out[at + 3]) * loose; out[at + 3] += d; moved = Math.max(moved, Math.abs(d) * 40); most = Math.max(most, heat * 60);
     }
-    this.live = moved > 2 * dt; if (most < 0.3) this.still();
+    this.far = far * 1.42; this.live = moved > 2 * dt; if (Math.max(most, far) < 0.3) this.still();
   }
 }
 

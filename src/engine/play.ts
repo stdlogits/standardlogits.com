@@ -68,6 +68,8 @@ export class Play {
   moving = false;
   /** On the home page: it is not in sight. */
   away = true;
+  /** It is in the window itself, and not only where the page can be scrolled to before the next frame. */
+  sight = true;
   private way: Spring[] = [];
   private springs = new Map<string, Spring>();
   constructor(readonly scene: Scene) { for (const c of scene.controls ?? []) this.state[c.id] = c.kind === "button" ? 0 : c.value; }

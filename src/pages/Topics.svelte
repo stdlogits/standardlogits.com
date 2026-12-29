@@ -7,6 +7,7 @@
   import Words from "../ui/Words.svelte";
   import { TOPICS } from "./links";
   import { SHUTS, stage, type Lay } from "../engine/stage.svelte";
+  import { pictures } from "../lib/ahead";
   import { homeward } from "../lib/flight";
   import { arrive, closes, entering, seen } from "../lib/melt";
   import type { Scene } from "../engine/play";
@@ -46,12 +47,12 @@
       {#each [["cards", "Cards"], ["list", "List"]] as [id, name] (id)}<button type="button" class:on={view.shown === id} aria-pressed={view.shown === id} onclick={() => (view.shown = id as "cards" | "list")}>{name}</button>{/each}
     </div>
   </header>
-  <div class="tools"><Sorts all={sorts} bind:value={view.sort} label="Category" /></div>
+  <div class="tools"><Sorts all={sorts} bind:value={view.sort} label="Category" soon={(id) => { if (view.shown === "cards") pictures(topics.filter((t) => id === "all" || t.group === id)); }} /></div>
   <Swap of={`${view.sort} ${view.shown}`}>
-  {#each groups as g, i (g.id)}
+  {#each groups as g (g.id)}
     <section>
       <h2 data-comes>{#if g.own?.title === g.title}<a href="/{g.hub}">{g.title}<Icon name="right" size={20} /></a>{:else}{g.title}{/if}</h2>
-      {#if view.shown === "cards"}<Cards list={g.topics} eager={i ? 0 : 8} />
+      {#if view.shown === "cards"}<Cards list={g.topics} />
       {:else}
         <ul class="list">{#each g.topics as t (t.slug)}<li data-comes><a href="/{t.slug}"><span class="t"><img class="day" src="/icons/{t.slug}-light.svg" alt="" width="26" height="26" loading="lazy" /><img class="dark" src="/icons/{t.slug}-dark.svg" alt="" width="26" height="26" loading="lazy" />{t.title}</span><span class="s">{t.says}</span></a></li>{/each}</ul>
       {/if}
@@ -73,6 +74,7 @@
   section { margin-top: clamp(40px, 7vh, 76px); }
   h2 { margin-bottom: clamp(16px, 2.4vh, 26px); font: 600 var(--read)/1.2 var(--display); letter-spacing: -0.026em; }
   h2 a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+  @media (pointer: coarse) { h2 a { position: relative; } h2 a::after { content: ""; position: absolute; inset: -11px -8px; } }
   h2 a > :global(svg) { translate: 0 1px; color: var(--ink3, var(--ink2)); transition: translate 320ms var(--ease); }
   .list { display: grid; margin: 0; padding: 0; list-style: none; }
   .list a { display: grid; grid-template-columns: minmax(180px, 0.42fr) 1fr; gap: 2px var(--s5); align-items: baseline; padding: 10px 12px; margin-inline: -12px; border-radius: 12px; color: var(--ink); text-decoration: none; }

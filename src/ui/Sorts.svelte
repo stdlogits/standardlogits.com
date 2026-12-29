@@ -1,6 +1,6 @@
 <script lang="ts">
   // What the topics can be sorted by: one row, the chosen one in ink. Where there is no room for it, it goes sideways under a finger.
-  let { all, value = $bindable(), label }: { all: { id: string; title: string }[]; value: string; label: string } = $props();
+  let { all, value = $bindable(), label, soon }: { all: { id: string; title: string }[]; value: string; label: string; /** One of them is pointed at, or a finger is on it. */ soon?: (id: string) => void } = $props();
   let row = $state<HTMLElement>();
   function pick(id: string, e: MouseEvent) {
     value = id;
@@ -9,7 +9,7 @@
 </script>
 
 <div class="sorts" role="group" aria-label={label} bind:this={row}>
-  {#each all as g (g.id)}<button type="button" class="btn" class:main={g.id === value} aria-pressed={g.id === value} onclick={(e) => pick(g.id, e)}>{g.title}</button>{/each}
+  {#each all as g (g.id)}<button type="button" class="btn" class:main={g.id === value} aria-pressed={g.id === value} onpointerenter={() => soon?.(g.id)} onfocus={() => soon?.(g.id)} onclick={(e) => pick(g.id, e)}>{g.title}</button>{/each}
 </div>
 
 <style>

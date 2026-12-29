@@ -68,6 +68,8 @@
 /* A link: the page's colour, on a fine line of it. */
 .link { padding: 0; border: 0; background: none; color: var(--live); font: var(--type-control); text-decoration: underline 1.5px color-mix(in srgb, var(--live) 38%, transparent); text-underline-offset: 0.32em; cursor: pointer; transition: text-decoration-color var(--fast) var(--ease); }
 .link:active { opacity: 0.6; }
+/* A finger gets more room than a line of text is high. */
+@media (pointer: coarse) { .link { position: relative; } .link::after { content: ""; position: absolute; inset: var(--reach, -11px -8px); } }
 @media (hover: hover) { .link:hover { text-decoration-color: var(--live); } }
 
 /* Every button is this one. It stands on a flat gray; the one that leads on (.main) is ink. It is

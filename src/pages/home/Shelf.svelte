@@ -3,6 +3,7 @@
   import Cards from "../../ui/Cards.svelte";
   import Sorts from "../../ui/Sorts.svelte";
   import Swap from "../../ui/Swap.svelte";
+  import { pictures } from "../../lib/ahead";
   import { GROUPS } from "../../lib/topic";
   import { START } from "../../lib/start";
   import { view } from "../../lib/view.svelte";
@@ -21,8 +22,8 @@
 <svelte:window bind:innerWidth={wide} />
 
 <div class="shelf">
-  <div class="rises"><Sorts all={sorts} bind:value={view.shelf} label="Category" /></div>
-  <div class="room" style:min-height="{least}px"><div bind:clientHeight={high}><Swap of={view.shelf}><Cards {list} eager={8} rise /></Swap></div></div>
+  <div class="rises"><Sorts all={sorts} bind:value={view.shelf} label="Category" soon={(id) => pictures(of(id))} /></div>
+  <div class="room" style:min-height="{least}px"><div bind:clientHeight={high}><Swap of={view.shelf}><Cards {list} rise later /></Swap></div></div>
   <p class="rises"><a class="btn tall" href="/topics" onclick={() => { view.sort = view.shelf === "start" ? "all" : view.shelf; }}>{own.length > MOST ? `All ${own.length} topics here` : "All topics"}<Icon name="right" size={16} /></a></p>
 </div>
 

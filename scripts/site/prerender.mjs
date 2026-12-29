@@ -32,15 +32,15 @@ const PEOPLE = [
 const WEBSITE = { "@type": "WebSite", "@id": `${SITE}/#website`, url: `${SITE}/`, name: "Standard Logits", inLanguage: "en", publisher: { "@id": ORGANIZATION["@id"] } };
 
 const pages = [
-  { path: "/", file: "index", title: "Standard Logits does interpretability", says: ABOUT, alt: "“Standard Logits does interpretability” under an aurora made of a language model’s neurons.",
+  { path: "/", file: "index", view: "src/pages/Home.svelte", title: "Standard Logits does interpretability", says: ABOUT, alt: "“Standard Logits does interpretability” under an aurora made of a language model’s neurons.",
     graph: [{ ...ORGANIZATION, logo: `${SITE}/icon-512.png`, sameAs: ["https://github.com/stdlogits", "https://huggingface.co/stdlogits"], member: PEOPLE.map((p) => ({ "@id": p["@id"] })) }, ...PEOPLE, { ...WEBSITE, description: ABOUT }] },
-  { path: "/topics", file: "topics", title: "Topics", says: "All topics by category.", graph: [ORGANIZATION, WEBSITE] },
-  { path: "/contribute", file: "contribute", title: "Contribute to Standard Logits", says: "Suggest a topic or contact us.", graph: [ORGANIZATION, WEBSITE] },
+  { path: "/topics", file: "topics", view: "src/pages/Topics.svelte", title: "Topics", says: "All topics by category.", graph: [ORGANIZATION, WEBSITE] },
+  { path: "/contribute", file: "contribute", view: "src/pages/Contribute.svelte", title: "Contribute to Standard Logits", says: "Suggest a topic or contact us.", graph: [ORGANIZATION, WEBSITE] },
   ...topics.map((t) => {
     const way = []; for (let u = t; u; u = topics.find((x) => x.slug === u.up)) way.unshift(u);
     const url = `${SITE}/${t.slug}`;
     return {
-      path: `/${t.slug}`, file: t.slug, title: t.title, says: t.says, scene: `src/topics/${t.slug}/scene.ts`, alt: `${t.title}: ${t.says}`,
+      path: `/${t.slug}`, file: t.slug, title: t.title, says: t.says, view: "src/pages/Topic.svelte", scene: `src/topics/${t.slug}/scene.ts`, alt: `${t.title}: ${t.says}`,
       graph: [
         ORGANIZATION, WEBSITE,
         { "@type": "LearningResource", "@id": `${url}#topic`, url, name: t.title, description: t.says, image: `${SITE}/cards/${t.slug}.webp`, inLanguage: "en", learningResourceType: "Interactive explanation", isAccessibleForFree: true, isPartOf: { "@id": WEBSITE["@id"] }, publisher: { "@id": ORGANIZATION["@id"] },
@@ -56,16 +56,16 @@ const pages = [
 const face = (name) => assets.find((f) => f.startsWith(`${name}-latin-`) && !f.startsWith(`${name}-latin-ext`));
 const FACES = ["WixMadeforDisplay", "WixMadeforText-normal"].map(face);
 if (FACES.some((f) => !f)) throw new Error("dist/assets has not the two faces the first paint needs");
-/** The files of a picture that the entry doesn't load by itself. */
-function chunks(id) {
+/** The files of a page and its picture that the entry doesn't load by itself. */
+function chunks(...ids) {
   const entry = new Set(), out = new Set();
   const walk = (key, into) => { const m = manifest[key]; if (!m || into.has(m.file) || entry.has(m.file)) return; into.add(m.file); for (const k of m.imports ?? []) walk(k, into); };
-  walk("index.html", entry); if (id) walk(id, out);
+  walk("index.html", entry); for (const id of ids) if (id) { if (!manifest[id]) throw new Error(`the build has no ${id}`); walk(id, out); }
   return [...out];
 }
 const loads = (page) => [
   ...FACES.map((f) => `<link rel="preload" href="/assets/${f}" as="font" type="font/woff2" crossorigin />`),
-  ...chunks(page.scene).map((f) => `<link rel="modulepreload" href="/${f}" />`),
+  ...chunks(page.view, page.scene).map((f) => `<link rel="modulepreload" href="/${f}" />`),
 ];
 
 async function head(page) {

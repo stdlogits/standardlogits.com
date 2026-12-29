@@ -43,6 +43,7 @@ export interface Glazed { x: number; y: number; w: number; h: number; bend: numb
 export class Panes {
   private p: Program;
   constructor(private gl: WebGL2RenderingContext) { this.p = program(gl, PANE_V, PANE_F); }
+  get ready() { return this.p.ready(); }
   draw(all: Glazed[], air: { haze: WebGLTexture; frame: [number, number, number, number] } | null, s: SkyState, C: Palette, w: number, h: number, dpr: number) {
     if (!all.length || !air) return;
     const gl = this.gl, u = this.p.u, [deep, mid, late] = s.air;

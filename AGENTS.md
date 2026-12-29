@@ -21,8 +21,10 @@ How things look is in [DESIGN.md](DESIGN.md), and how a topic is made in [docs/E
   glass of the fields), `icons.ts`,
   `colour.ts`, `maths.ts`, `measure.ts`.
 - `src/pages/`: `Home.svelte` and `home/` (the home page, one long picture: docs/ENGINE.md), `Topic.svelte` (title, line, picture, steps), `Contribute.svelte` and `End.svelte`.
+  `index.ts` fetches a page's code: the opened page's with its HTML, the others' when the browser is idle.
 - `src/ui/`: the search, the card of a pressed part, the controls, the equations, and the sources.
-- `src/lib/`: the router, the search's ranking, the TeX subset, widths of titles, the theme.
+- `src/lib/`: the router, the search's ranking, the TeX subset, widths of titles, the theme, and `ahead.ts`, which fetches what a link leads to
+  as soon as it is pointed at.
 - `src/App.svelte`: the shell. `src/main.ts` hydrates a prerendered page, or mounts on the dev server's empty shell.
   `src/server.ts`: the server build's entry, which the prerender uses. `src/site.css`: type sizes and the page's grid.
 - `src/data/`, `public/data/`: numbers that more than one picture uses, and the larger files that are fetched (their names carry
@@ -41,8 +43,9 @@ How things look is in [DESIGN.md](DESIGN.md), and how a topic is made in [docs/E
   for synthetic neurons. No hex value in a scene. The page takes its tones from the package; `src/engine/colour.ts` repeats them for
   the pictures, and has to agree.
 - A page that takes another's place gets a line in `public/_redirects`. A new topic needs a sign (`scripts/site/glyphs.mjs`, `npm run icons`) and
-  a small picture for its card (`npm run pictures <topic>` after a build).
+  a small picture for its card (`npm run pictures <topic>` after a build, which writes it as AVIF and as WebP for browsers without AVIF).
 - Text comes in the page's sizes only (`s.big`, `s.small`, `s.word`, `s.text`), and a page's words are few (docs/ENGINE.md).
+- Nothing may ask the browser for a size or a style in a frame after something has been written in it (docs/ENGINE.md, What a frame costs).
 - A scene keeps no variables between frames. It draws everything from `s`, so every step can be turned round at any moment.
 - Every number, quote and model's reply on the site is a real one, with its source in docs/SOURCES.md or under Sources. A sketch
   is called one on its card.

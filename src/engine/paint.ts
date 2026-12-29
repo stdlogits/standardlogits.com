@@ -22,6 +22,7 @@ export class Paint {
     };
     ({ vao: this.cellVao, buf: this.cellBuf } = wire(CELL)); ({ vao: this.stringVao, buf: this.stringBuf } = wire(STRING));
   }
+  get ready() { return this.cells.ready() && this.strings.ready(); }
   private use(p: Program, here: number) { const gl = this.gl, u = p.u; gl.useProgram(p.p); gl.uniform2f(u("size"), this.w, this.h); gl.uniform1f(u("top"), this.top); gl.uniform1f(u("dpr"), this.dpr); gl.uniform1f(u("here"), here); }
   private batch(data: Float32Array, n: number, here: number) {
     if (!n) return;

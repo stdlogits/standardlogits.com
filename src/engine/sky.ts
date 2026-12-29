@@ -3,7 +3,7 @@
 // other formations. How bright one is, is how hard it fired on the sentence the whole site uses.
 
 import type { Palette, RGB } from "./colour";
-import { CURTAIN_GLSL, type View } from "./curtain";
+import { CURTAIN_GLSL, hang, type View } from "./curtain";
 import { drapeGLSL } from "./drape";
 import { PANES, type Film, type Pane } from "./film";
 import { program, type Program } from "./gl";
@@ -116,17 +116,18 @@ void main() {
   o = c;
 }`;
 const FILL_V = `out vec2 at; void main() { at = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0); }`;
-const FILL_F = `
+/** `over`: with glasses over the light. They bend what is under them. Where there is none, a pixel has nothing to ask them. */
+const fill = (over: boolean) => `
 in vec2 at; uniform sampler2D glow; uniform sampler2D haze; uniform vec2 size; uniform float top, sunk; uniform vec4 frame; uniform float dark; uniform float power; uniform vec4 lens[${GLASSES}]; uniform vec3 paper; uniform vec3 deep; uniform vec3 mid; uniform vec3 late; uniform vec2 fade; out vec4 o;
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5; }
 void main() {
-  vec2 p = vec2(at.x, 1.0 - at.y) * size - vec2(0.0, top), seen = p; float ground = 0.0;
+  vec2 p = vec2(at.x, 1.0 - at.y) * size - vec2(0.0, top), seen = p; float ground = 0.0;${over ? `
   for (int i = 0; i < ${GLASSES}; i += 1) {
     vec4 L = lens[i]; vec2 d = p - L.xy; float r = length(d), in_ = L.w > 0.0 ? smoothstep(L.z + 0.75, L.z - 0.75, r) : 0.0;
     if (in_ <= 0.0) continue;
     float s = clamp(r / max(L.z, 1.0), 0.0, 1.0); vec2 bent = L.xy + d * mix(1.0, mix(0.42, 0.86, s * s * s), L.w);
     seen = mix(seen, bent, in_); ground = max(ground, in_ * L.w * mix(0.94, 0.72, s * s));
-  }
+  }` : ""}
   p.y += sunk; seen.y += sunk; // where that is in the aurora, which lies on the page
   vec2 uv = (seen - frame.xy) / frame.zw; uv.y = 1.0 - uv.y;
   vec4 g = texture(glow, uv), air = texture(haze, uv) * (1.0 - smoothstep(${(0.5 / OVER).toFixed(4)} * size.y, ${(0.92 / OVER).toFixed(4)} * size.y, p.y)); float open_ = power * (1.0 - smoothstep(fade.x, fade.y, p.y));
@@ -135,7 +136,7 @@ void main() {
   vec3 c = depth < 0.5 ? mix(deep, mid, depth * 2.0) : mix(mid, late, depth * 2.0 - 1.0); float n = grain(gl_FragCoord.xy) / 160.0;
   if (dark > 0.5) { vec3 x = mix(c, vec3(1.0), 0.55 * smoothstep(0.7, 2.6, a)) * (1.0 - exp(-1.25 * a)); o = vec4(max(x + n * smoothstep(0.0, 0.012, a), 0.0), 0.0); o.a = min(max(o.r, max(o.g, o.b)), 1.0) * 0.35; }
   else { float k = 0.9 * (1.0 - exp(-1.2 * a)); o = vec4(c, 1.0) * clamp(k + n * smoothstep(0.0, 0.012, k), 0.0, 1.0); }
-  o = o * (1.0 - ground) + vec4(paper, 1.0) * ground;
+${over ? "  o = o * (1.0 - ground) + vec4(paper, 1.0) * ground;" : ""}
 }`;
 
 const POINTS_V = `${CURTAIN_GLSL}${drapeGLSL("pond", "ripple")}${PARTING_GLSL}
@@ -143,7 +144,7 @@ uniform vec4 water; // for either formation: how high its surface stands, and ho
 uniform vec2 run; uniform float beat; // for either formation: 1 the words run through it layer by layer, 2 it flows, 3 what isn't an MLP neuron flows up to the lens; and how far the word being read has come
 uniform vec4 bed; // the river's bed, as riverBed gives it (mechanistic-interpretability/plan.ts): its left edge, its middle line, how wide and how steep it is; a width of 0 is a river that runs straight down
 layout(location=0) in vec4 seed; layout(location=1) in vec2 who; layout(location=2) in float levelA; layout(location=3) in float levelB; layout(location=4) in vec4 A; layout(location=5) in vec4 B; layout(location=6) in vec4 prior; layout(location=7) in vec4 pace;
-uniform vec2 size, calm; uniform float top, sunk, dpr, time, open, read, go, swirl, sweep, grain, dark, held, was; uniform vec2 mode, slide; uniform vec4 lens[${GLASSES}]; uniform vec2 inner[${GLASSES}]; uniform vec4 hush[${HUSHES}], told; uniform vec2 tell;
+uniform vec2 size, calm; uniform float top, sunk, dpr, time, open, read, go, swirl, sweep, grain, dark, held, was; uniform vec2 mode, slide; uniform vec4 lens[${GLASSES}]; uniform vec2 inner[${GLASSES}]; uniform int glasses; uniform float strength; uniform vec4 hush[${HUSHES}], told; uniform vec2 tell;
 uniform highp sampler2DArray film; uniform vec4 pane[${PANES}]; uniform vec3 shot[${PANES}]; uniform vec2 part[${PANES}];
 out float depth; out float a; out float lv; out float shade; flat out int kind; out float px; flat out vec3 trace; out vec4 now; out vec4 speed;
 uniform float follow, dt; uniform vec2 shift; // whether the lights go after their places with a weight of their own, how long ago the last frame was, and how far the page has gone since
@@ -222,16 +223,23 @@ vec2 flight(vec2 f, vec2 g, float e) {
   return mix(f, g, e) + mid * (vec2(-way.y, way.x) * swirl * (seed.z - 0.35) * 0.7 + step(0.001, swirl) * min(length(way) * 0.38, 170.0) * stream(mix(f, g, e)));
 }
 void main() {
-  vec4 pace_ = pace; float first = (who.y + seed.z) / 24.0, passed = clamp((beat - 0.22 - 0.5 * first) / 0.28, 0.0, 1.0);
+  vec4 pace_ = pace, f, g; float first = (who.y + seed.z) / 24.0, passed = clamp((beat - 0.22 - 0.5 * first) / 0.28, 0.0, 1.0), la, lb, da, db;
   float level = mix(levelA, levelB, max(run.x, run.y) > 0.5 && max(run.x, run.y) < 1.5 ? passed : read) / 15.0, own = who.y / 23.0; kind = int(who.x) % 4;
-  vec4 f = place(A, mode.x * (1.0 - held), level); float la = glow < 0.0 ? level : glow, da = far < 0.0 ? mix(own, tint(own, float(kind), time), held * was) : far; glow = far = -1.0; vec4 g = place(B, mode.y, level); float lb = glow < 0.0 ? level : glow, db = far < 0.0 ? own : far;
-  f.y += slide.x; g.y += slide.y; // a formation that lies on the page goes with it as it scrolls
-  if (water.y > 0.0) { f.w *= lit(f.xy, water.x, water.y); f.xy += swell(f.xy, water.x, water.y); }
-  if (water.w > 0.0) { g.w *= lit(g.xy, water.z, water.w); g.xy += swell(g.xy, water.z, water.w); }
-  if (run.x > 1.5) f = carried(f, run.x); if (run.y > 1.5) g = carried(g, run.y);
-  if (run.x > 0.5 && run.x < 1.5) { float b = front(run.x, first); f.w *= 1.0 + 0.9 * b; f.z *= 1.0 + 0.3 * b; }
-  if (run.y > 0.5 && run.y < 1.5) { float b = front(run.y, first); g.w *= 1.0 + 0.9 * b; g.z *= 1.0 + 0.3 * b; }
   float late = abs(sweep) * (sweep < 0.0 ? 1.0 - own : own) + 0.16 * seed.w, e = swirl > 0.0 ? curve((go - late) / (0.84 - abs(sweep))) : go * go * (3.0 - 2.0 * go);
+  // Where a light has not set out yet, or has arrived, only the one place is worked out. A formation that lies on the page goes with it as it scrolls (slide).
+  if (e < 1.0) {
+    f = place(A, mode.x * (1.0 - held), level); la = glow < 0.0 ? level : glow; da = far < 0.0 ? mix(own, tint(own, float(kind), time), held * was) : far; glow = far = -1.0; f.y += slide.x;
+    if (water.y > 0.0) { f.w *= lit(f.xy, water.x, water.y); f.xy += swell(f.xy, water.x, water.y); }
+    if (run.x > 1.5) f = carried(f, run.x);
+    if (run.x > 0.5 && run.x < 1.5) { float b = front(run.x, first); f.w *= 1.0 + 0.9 * b; f.z *= 1.0 + 0.3 * b; }
+  }
+  if (e > 0.0) {
+    g = place(B, mode.y, level); lb = glow < 0.0 ? level : glow; db = far < 0.0 ? own : far; g.y += slide.y;
+    if (water.w > 0.0) { g.w *= lit(g.xy, water.z, water.w); g.xy += swell(g.xy, water.z, water.w); }
+    if (run.y > 1.5) g = carried(g, run.y);
+    if (run.y > 0.5 && run.y < 1.5) { float b = front(run.y, first); g.w *= 1.0 + 0.9 * b; g.z *= 1.0 + 0.3 * b; }
+  }
+  if (e >= 1.0) { f = g; la = lb; da = db; } else if (e <= 0.0) { g = f; lb = la; db = da; }
   vec4 p = mix(f, g, e); lv = mix(la, lb, e); depth = mix(da, db, e); shade = mix(mode.x < 0.5 && A.w > 2.5 ? 1.0 - la : 0.0, mode.y < 0.5 && B.w > 2.5 ? 1.0 - lb : 0.0, e);
   float mid = sin(3.14159 * e); p.xy = flight(f.xy, g.xy, e);
   p.w *= mix(1.0, 0.86, mid * step(0.001, swirl));
@@ -256,7 +264,7 @@ void main() {
   // One in five leaves a trace, as on a photograph that was exposed for longer.
   vec2 gone = vec2(0.0); if (swirl > 0.0 && seed.w > 0.8 && mid > 0.02) { gone = p.xy - flight(f.xy, g.xy, max(0.0, e - 0.022)); float n = length(gone); gone *= min(1.0, 26.0 / max(n, 1e-3)) * smoothstep(1.5, 5.0, n); }
   if (follow > 0.5) gone = seed.w > 0.8 ? v * min(0.016, 26.0 / max(quick, 1e-3)) * smoothstep(100.0, 340.0, quick) : vec2(0.0);
-  for (int i = 0; i < ${GLASSES}; i += 1) { // under a glass the lights spread from its middle, and grow
+  for (int i = 0; i < glasses; i += 1) { // under a glass the lights spread from its middle, and grow
     vec4 L = lens[i]; vec2 d = p.xy - L.xy; float q = length(d) / max(L.z, 1.0);
     if (L.w <= 0.0 || q >= 1.0) continue;
     float P = 5.5 * L.w, k = P * q + 1.0, m = (P + 1.0) / (k * k), at = q * (P + 1.0) / k, near = L.w * smoothstep(0.0, 0.35, 1.0 - q);
@@ -270,7 +278,7 @@ void main() {
   a = p.w * whole(p.z) * strong; px = max(p.z * dpr, 1.0); a *= min(1.0, p.z * dpr);
   float drawn = length(gone); trace = drawn > 0.5 ? vec3(gone / drawn, drawn * dpr) : vec3(0.0); p.xy -= gone * 0.5; a *= drawn > 0.5 ? 1.5 / (1.0 + 0.04 * trace.z) : 1.0;
   gl_PointSize = px + 1.0 + trace.z;
-  gl_Position = a < 0.012 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4((p.xy + vec2(0.0, top)) / size * 2.0 - 1.0, 0.0, 1.0) * vec4(1, -1, 1, 1);
+  gl_Position = a < 0.012 || a * strength < 0.0019 /* less than a screen can show */ ? vec4(2.0, 2.0, 2.0, 1.0) : vec4((p.xy + vec2(0.0, top)) / size * 2.0 - 1.0, 0.0, 1.0) * vec4(1, -1, 1, 1);
 }`;
 /** What makes a glass look like one: the light overhead mirrored in its upper shoulder, and what has gone through it gathered in the lower one. Both are crescents, thin at their ends. */
 const GLASS_V = `
@@ -333,7 +341,7 @@ export interface SkyState {
   /** For either formation how far up the page has been scrolled under it, where it lies on the page; and how much further than in the last frame. */
   slide: [number, number]; shift: [number, number];
   /** How far above the window the canvas begins, and how far up the aurora has been scrolled. */
-  top: number; sunk: number; /** The canvas goes with the page: what lies outside the window may come into sight before the next frame. */ rides: boolean;
+  top: number; sunk: number; /** Between which heights of the window anything can be seen before the next frame. Where the canvas goes with the page that reaches beyond the window. */ sight: [number, number];
   /** The lights go after their places with a weight of their own, so that nothing jumps; and how long the last frame was. */
   follow: boolean; dt: number;
   /** Between which heights the picture stands. What is written above it and below it is not to be read through lights. */
@@ -352,7 +360,7 @@ export interface Glass { x: number; y: number; r: number; on: number; clear: num
 
 export class Sky {
   readonly u: Units;
-  private hemP: Program; private softP: Program; private smearP: Program; private fillP: Program; private blurP: Program; private partP: Program; private pointsP: Program; private glassP: Program;
+  private hemP: Program; private softP: Program; private smearP: Program; private fillP: Program; private overP: Program; private blurP: Program; private partP: Program; private pointsP: Program; private glassP: Program;
   private rays: { t: WebGLTexture; f: WebGLFramebuffer }[] = []; private gw = 0; private gh = 0; /** The one of them that shows. */ private shown = 0;
   private sheet: WebGLTexture; private sheeted = [0, 0];
   private haze: { t: WebGLTexture; f: WebGLFramebuffer }[] = [];
@@ -371,7 +379,7 @@ export class Sky {
     this.u = units(stride);
     this.float = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     gl.getExtension("OES_texture_float_linear");
-    this.hemP = program(gl, HEM_V, HEM_F); this.softP = program(gl, FILL_V, SOFT_F); this.smearP = program(gl, FILL_V, SMEAR_F); this.fillP = program(gl, FILL_V, FILL_F); this.blurP = program(gl, FILL_V, BLUR_F); this.partP = program(gl, PART_V, PART_F); this.pointsP = program(gl, POINTS_V, POINTS_F, ["now", "speed"]); this.glassP = program(gl, GLASS_V, GLASS_F);
+    this.hemP = program(gl, HEM_V, HEM_F); this.softP = program(gl, FILL_V, SOFT_F); this.smearP = program(gl, FILL_V, SMEAR_F); this.fillP = program(gl, FILL_V, fill(false)); this.overP = program(gl, FILL_V, fill(true)); this.blurP = program(gl, FILL_V, BLUR_F); this.partP = program(gl, PART_V, PART_F); this.pointsP = program(gl, POINTS_V, POINTS_F, ["now", "speed"]); this.glassP = program(gl, GLASS_V, GLASS_F);
     this.sheet = gl.createTexture()!; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.sheet); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.activeTexture(gl.TEXTURE0);
     this.none = gl.createVertexArray()!; this.vao = gl.createVertexArray()!;
     const buffer = (data: ArrayBufferView | number, usage: number) => { const b = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, b); if (typeof data === "number") gl.bufferData(gl.ARRAY_BUFFER, data, usage); else gl.bufferData(gl.ARRAY_BUFFER, data, usage); return b; };
@@ -387,6 +395,9 @@ export class Sky {
     gl.enableVertexAttribArray(6); gl.enableVertexAttribArray(7); this.behind();
     gl.bindVertexArray(null);
   }
+
+  /** What the first frame needs is made: the glasses and the opening can still be on their way. */
+  get ready() { return [this.hemP, this.softP, this.smearP, this.fillP, this.blurP, this.pointsP].every((p) => p.ready()); }
 
   packed: Uint8Array | null = null;
   /** How hard every unit fired at each of the sentence's eight words (4 bits each, packed); the ninth row is all off. */
@@ -467,12 +478,21 @@ export class Sky {
   private frame: [number, number, number, number] = [0, 0, 1, 1]; private odd = false;
   /** The haze the light makes, for what mirrors it. */
   get air() { return this.haze.length > 1 ? { haze: this.haze[1].t, frame: this.frame } : null; }
-  /** Works out the aurora's light: into rays[0], and the haze it makes into haze[1]. */
-  private light(s: SkyState, w: number, h: number, dpr: number) {
+  /** How far down the curtains hang, on their own plane: all of what the light is worked out for, and what stands in the window (from `x0` to `x1`). */
+  private low(s: SkyState, x0: number, x1: number) {
+    const N = 40, [a, , wide] = this.frame, out = [0, 0];
+    for (let k = 0; k < 3; k += 1) for (let i = 0, was = [1e9, 0]; i <= N; i += 1) {
+      const now = hang(k, i / N, 0, s.time, s.view), l = Math.min(was[0], now[0]), r = Math.max(was[0], now[0]), y = Math.max(was[1], now[1]); was = now; if (!i) continue;
+      if (r > a && l < a + wide) out[0] = Math.max(out[0], y); if (r > x0 && l < x1) out[1] = Math.max(out[1], y);
+    }
+    return out;
+  }
+  /** Works out the aurora's light: into rays[0], and the haze it makes into haze[1]. Only as far up and down as it is seen, or something below it needs. */
+  private light(s: SkyState, w: number, h: number, dpr: number, deep: number, seen: [number, number]) {
     const gl = this.gl;
-    // The plane the light is worked out on reaches past the screen: rays in its corners stand on what lies outside it.
-    const more = 0.24, H = h / OVER, frame = (this.frame = [-more * w, -ABOVE * H, (1 + 2 * more) * w, (1.2 * DEEP + ABOVE) * H]), scale = clamp((w * dpr * 0.6) / w, 480 / w, 1120 / w), gw = Math.max(2, Math.round(frame[2] * scale)), gh = Math.max(2, Math.round(frame[3] * scale));
-    const bw = Math.max(2, Math.round(gw / 6)), bh = Math.max(2, Math.round(gh / 6)), zenith = [s.view.x, s.view.y - s.view.zenith * s.view.up * s.view.near] as const;
+    // Along its rays the light is soft: it gets half as many rows as columns.
+    const H = h / OVER, frame = this.frame, scale = clamp((w * dpr * 0.6) / w, 480 / w, 1120 / w), gw = Math.max(2, Math.round(frame[2] * scale)), gh = Math.max(2, Math.round(frame[3] * scale * 0.5));
+    const bw = Math.max(2, Math.round(gw / 6)), bh = Math.max(2, Math.round((frame[3] * scale) / 6)), zenith = [s.view.x, s.view.y - s.view.zenith * s.view.up * s.view.near] as const;
     if (gw !== this.gw || gh !== this.gh) {
       this.gw = gw; this.gh = gh;
       const room = (t: WebGLTexture, f: WebGLFramebuffer, x: number, y: number) => {
@@ -485,50 +505,63 @@ export class Sky {
       for (const [all, n] of [[this.rays, 3], [this.haze, 2]] as const) while (all.length < n) all.push({ t: gl.createTexture()!, f: gl.createFramebuffer()! });
       for (const x of this.rays) room(x.t, x.f, gw, gh); for (const x of this.haze) room(x.t, x.f, bw, bh);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.rays[0].f); gl.viewport(0, 0, gw, gh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    // Each pass begins on an empty sheet, so that nothing has to be fetched back into it, and fills the rows from `y0` to `y1`.
+    const into = (f: WebGLFramebuffer, y0: number, y1: number) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT);
+      const a = clamp(Math.floor((1 - (y1 - frame[1]) / frame[3]) * gh) - 1, 0, gh), b = clamp(Math.ceil((1 - (y0 - frame[1]) / frame[3]) * gh) + 1, 0, gh); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, a, gw, Math.max(0, b - a));
+    };
+    gl.clearColor(0, 0, 0, 0); gl.viewport(0, 0, gw, gh);
+    into(this.rays[0].f, seen[0], deep);
     gl.bindVertexArray(this.none); gl.useProgram(this.hemP.p); gl.blendFunc(gl.ONE, gl.ONE);
     const g = this.hemP.u;
     gl.uniform4f(g("sky"), s.view.x, s.view.y, s.view.across, s.view.up); gl.uniform3f(g("stand"), s.view.aside, s.view.near, s.view.zenith); gl.uniform1f(g("lean"), s.view.lean); gl.uniform4fv(g("drape[0]"), s.view.drape.out);
     gl.uniform4f(g("frame"), ...frame); gl.uniform1f(g("time"), s.time); gl.uniform1f(g("open"), s.open); gl.uniform1f(g("wave"), s.wave); gl.uniform1f(g("line"), 0.0046 * DEEP * H);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (HEM_STEPS + 1) * 2, 3);
-    gl.blendFunc(gl.ONE, gl.ZERO); gl.useProgram(this.softP.p); gl.uniform1i(this.softP.u("hem"), 0); gl.uniform4f(this.softP.u("frame"), ...frame); gl.uniform2f(this.softP.u("zenith"), ...zenith);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.rays[1].f); gl.bindTexture(gl.TEXTURE_2D, this.rays[0].t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND); gl.useProgram(this.softP.p); gl.uniform1i(this.softP.u("hem"), 0); gl.uniform4f(this.softP.u("frame"), ...frame); gl.uniform2f(this.softP.u("zenith"), ...zenith);
+    into(this.rays[1].f, seen[0], deep); gl.bindTexture(gl.TEXTURE_2D, this.rays[0].t); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.useProgram(this.smearP.p); gl.uniform1i(this.smearP.u("hem"), 0); gl.uniform4f(this.smearP.u("frame"), ...frame); gl.uniform2f(this.smearP.u("zenith"), ...zenith);
     let src = this.rays[1].t;
     for (let i = 0; i < 3; i += 1) {
       const step = STEP * SMEAR ** i, to = this.rays[i & 1], low = Math.exp(-step / 0.05), high = Math.exp(-step / 0.24);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1f(this.smearP.u("grow"), Math.exp(step)); gl.uniform4f(this.smearP.u("fall"), low, low, high, high); gl.drawArrays(gl.TRIANGLES, 0, 3); src = to.t;
+      into(to.f, seen[0], i < 2 ? deep : Math.min(deep, seen[1])); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1f(this.smearP.u("grow"), Math.exp(step)); gl.uniform4f(this.smearP.u("fall"), low, low, high, high); gl.drawArrays(gl.TRIANGLES, 0, 3); src = to.t;
     }
-    this.shown = 0;
+    gl.disable(gl.SCISSOR_TEST); this.shown = 0;
     if (s.parting.open) {
-      const nx = Math.min(190, Math.round(gw / 5)), ny = Math.min(140, Math.round(gh / 5)), p = this.partP.u;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.rays[2].f); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.partP.p); gl.blendFunc(gl.ONE, gl.ONE); this.parted(p, s.parting);
+      const nx = Math.min(190, Math.round(gw / 5)), ny = Math.min(140, Math.round((frame[3] * scale) / 5)), p = this.partP.u;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.rays[2].f); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.useProgram(this.partP.p); this.parted(p, s.parting);
       gl.uniform1i(p("glow"), 0); gl.uniform4f(p("frame"), ...frame); gl.uniform2f(p("net"), nx, ny); gl.uniform1f(p("time"), s.time);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (nx + 1) * 2, ny); gl.blendFunc(gl.ONE, gl.ZERO); src = this.rays[2].t; this.shown = 2;
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (nx + 1) * 2, ny); gl.disable(gl.BLEND); src = this.rays[2].t; this.shown = 2;
     }
     // The haze the light makes in the air: the same at a sixth of the size, blurred three times over.
     gl.useProgram(this.blurP.p); gl.viewport(0, 0, bw, bh); gl.uniform1i(this.blurP.u("glow"), 0);
     for (let i = 0; i < 6; i += 1) {
       const wide = 1 + (i >> 1) * 1.1, to = this.haze[i & 1];
-      gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.bindTexture(gl.TEXTURE_2D, src);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]); gl.bindTexture(gl.TEXTURE_2D, src);
       gl.uniform2f(this.blurP.u("way"), i & 1 ? 0 : wide / bw, i & 1 ? wide / bh : 0); gl.drawArrays(gl.TRIANGLES, 0, 3); src = to.t;
     }
+    gl.enable(gl.BLEND);
   }
-  /** The aurora's glow, and the glasses over it. */
+  /** Begins the frame: the aurora's glow, and the glasses over it. */
   glow(s: SkyState, C: Palette, w: number, h: number, dpr: number, mirrored: boolean) {
-    const gl = this.gl, dark = C.dark, [deep, mid, late] = s.air;
-    const seen = s.glow > 0.004 && s.sunk < s.fade[1] + s.top;
+    const gl = this.gl, dark = C.dark, [deep, mid, late] = s.air, H = h / OVER, more = 0.24;
+    // The plane the light is worked out on reaches past the screen: rays in its corners stand on what lies outside it.
+    const frame = (this.frame = [-more * w, -ABOVE * H, (1 + 2 * more) * w, (1.2 * DEEP + ABOVE) * H]);
+    // What there is of it to see ends a little below the curtains, and its haze soon after that. Where a hand has parted it, it reaches further by that much.
+    const [all, here] = this.low(s, -0.04 * w, 1.04 * w), far = s.parting.open ? s.parting.far + 24 * s.parting.size : 0, soft = 0.052 * H + 0.0184 * (here - s.view.y + s.view.zenith * s.view.up * s.view.near) + far, haze = 0.17 * w;
+    const ends = Math.min(s.fade[1], Math.max(here + soft, Math.min(here + soft + haze, 0.92 * H))), from = s.sight[0] + s.sunk, to = Math.min(s.sight[1] + s.sunk, ends), seen = s.glow > 0.004 && to > from;
     // Where it is only a glimmer behind a picture, or in a field's glass, every other frame will do.
-    this.send(s.parting); this.odd = !this.odd; if ((seen || mirrored) && ((seen && (s.glow > 0.3 || s.parting.live)) || this.odd || !this.gw)) this.light(s, w, h, dpr);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    this.send(s.parting); this.odd = !this.odd;
+    if ((seen || mirrored) && ((seen && (s.glow > 0.3 || s.parting.live)) || this.odd || !this.gw)) this.light(s, w, h, dpr, all + soft, [(mirrored ? Math.min(from, 0) : from) - haze - far, Math.max(mirrored ? 0.4 * H : 0, to) + haze + far]);
+    // Only from here on does it draw into the page's own canvas, in one go.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     if (seen) {
-      const rays = this.rays[this.shown].t, src = this.haze[1].t, frame = this.frame;
+      const rays = this.rays[this.shown].t, src = this.haze[1].t, over = s.glasses.some((g) => g.on > 0), program = over ? this.overP : this.fillP;
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rays);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(this.fillP.p);
-      const f = this.fillP.u;
-      gl.uniform1i(f("glow"), 0); gl.uniform1i(f("haze"), 1); gl.uniform2f(f("size"), w, h); gl.uniform1f(f("top"), s.top); gl.uniform1f(f("sunk"), s.sunk); gl.uniform4f(f("frame"), ...frame); gl.uniform1f(f("dark"), dark); gl.uniform1f(f("power"), s.glow); gl.uniform4fv(f("lens[0]"), this.over(s.glasses));
-      gl.uniform3f(f("deep"), ...deep); gl.uniform3f(f("late"), ...late); gl.uniform3f(f("mid"), ...mid); gl.uniform3f(f("paper"), ...C.paper); gl.uniform2f(f("fade"), s.fade[0], s.fade[1]);
-      if (!s.rides) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((h - s.top - h / OVER) * dpr), gl.drawingBufferWidth, gl.drawingBufferHeight); }
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(program.p);
+      const f = program.u;
+      gl.uniform1i(f("glow"), 0); gl.uniform1i(f("haze"), 1); gl.uniform2f(f("size"), w, h); gl.uniform1f(f("top"), s.top); gl.uniform1f(f("sunk"), s.sunk); gl.uniform4f(f("frame"), ...frame); gl.uniform1f(f("dark"), dark); gl.uniform1f(f("power"), s.glow); if (over) { gl.uniform4fv(f("lens[0]"), this.over(s.glasses)); gl.uniform3f(f("paper"), ...C.paper); }
+      gl.uniform3f(f("deep"), ...deep); gl.uniform3f(f("late"), ...late); gl.uniform3f(f("mid"), ...mid); gl.uniform2f(f("fade"), s.fade[0], s.fade[1]);
+      const y0 = s.sight[0], y1 = over ? s.sight[1] : to - s.sunk, k = gl.drawingBufferHeight / h, a = Math.floor((h - s.top - y1) * k), b = Math.ceil((h - s.top - y0) * k); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, a, gl.drawingBufferWidth, Math.max(0, b - a));
       gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
     }
     gl.bindVertexArray(null);
@@ -557,7 +590,7 @@ export class Sky {
     gl.uniform1f(p("read"), s.read); gl.uniform1f(p("beat"), s.beat); gl.uniform2f(p("run"), ...s.run); gl.uniform4f(p("water"), ...s.water); gl.uniform4fv(p("pond[0]"), s.pond); gl.uniform4f(p("bed"), ...s.bed); gl.uniform2f(p("calm"), ...s.calm); gl.uniform4fv(p("hush[0]"), s.hush); gl.uniform4f(p("told"), ...s.told); gl.uniform2f(p("tell"), ...s.tell); gl.uniform1f(p("go"), s.go); gl.uniform1f(p("swirl"), s.even ? 0 : Math.abs(s.sweep) > 0.1 ? 0.35 : 0.16); gl.uniform1f(p("sweep"), s.sweep); gl.uniform1f(p("grain"), dpr > 1.5 ? 0.9 : 1.1); gl.uniform2f(p("mode"), ...this.mode); gl.uniform2f(p("slide"), ...s.slide); gl.uniform1f(p("held"), this.held ? 1 : 0); gl.uniform1f(p("was"), s.was);
     gl.uniform1f(p("follow"), this.following ? 1 : 0); gl.uniform1f(p("dt"), dt); gl.uniform2f(p("shift"), ...shift);
     this.parted(p, s.parting); gl.uniform1i(p("film"), 3); gl.uniform4fv(p("pane[0]"), this.pane); gl.uniform3fv(p("shot[0]"), this.shot); gl.uniform2fv(p("part[0]"), this.part);
-    gl.uniform4fv(p("lens[0]"), this.over(s.glasses)); gl.uniform2fv(p("inner[0]"), this.kept); gl.uniform1f(p("dark"), dark); gl.uniform1f(p("strength"), s.lights);
+    gl.uniform4fv(p("lens[0]"), this.over(s.glasses)); gl.uniform2fv(p("inner[0]"), this.kept); gl.uniform1i(p("glasses"), Math.min(s.glasses.length, GLASSES)); gl.uniform1f(p("dark"), dark); gl.uniform1f(p("strength"), s.lights);
   }
   /** The glasses' own shine, over the lights. */
   glass(s: SkyState, C: Palette, w: number, h: number, dpr: number) {
@@ -572,5 +605,5 @@ export class Sky {
     gl.bindVertexArray(null);
   }
   free() { const gl = this.gl; gl.deleteTexture(this.film); gl.deleteTexture(this.sheet); for (const x of [...this.haze, ...this.rays]) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }
-    for (const p of [this.hemP, this.softP, this.smearP, this.fillP, this.blurP, this.partP, this.pointsP, this.glassP]) gl.deleteProgram(p.p); gl.deleteVertexArray(this.vao); gl.deleteVertexArray(this.none); for (const b of [this.levels, this.none4, ...this.stocked.values(), ...this.caught, ...this.last.flat()]) gl.deleteBuffer(b); gl.deleteTransformFeedback(this.feed); }
+    for (const p of [this.hemP, this.softP, this.smearP, this.fillP, this.overP, this.blurP, this.partP, this.pointsP, this.glassP]) gl.deleteProgram(p.p); gl.deleteVertexArray(this.vao); gl.deleteVertexArray(this.none); for (const b of [this.levels, this.none4, ...this.stocked.values(), ...this.caught, ...this.last.flat()]) gl.deleteBuffer(b); gl.deleteTransformFeedback(this.feed); }
 }

@@ -58,7 +58,7 @@ export function lift(slug: string) {
   if (calm()) return null;
   const { x, y, w, h } = c.at, own = document.createElement("div");
   own.className = "flying"; Object.assign(own.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, borderRadius: c.round });
-  if (c.img) { const i = c.img.cloneNode() as HTMLImageElement; i.decoding = "sync"; i.className = ""; own.append(i); }
+  if (c.img) { const i = new Image(); i.decoding = "sync"; i.src = c.img.currentSrc || c.img.src; own.append(i); }
   document.querySelector(".site")?.append(own); c.pic.style.visibility = c.name.style.visibility = "hidden";
   const gone = () => own.remove(), late = setTimeout(gone, 6000);
   return {
